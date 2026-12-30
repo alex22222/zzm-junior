@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'">
+  <title>本机录入 · 数学回看</title>
+  <link rel="stylesheet" href="../docs/style.css">
+  <link rel="stylesheet" href="./entry.css">
+  <script defer src="../docs/papers.js"></script>
+  <script defer src="../docs/practice.js"></script>
+  <script defer src="./entry.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <h1>本机录入一份测验</h1>
+  <p class="lead">只处理已脱敏的单层图片。页面不上传、不自动保存。刷新会清空本次录入。</p>
+  <section class="panel">
+    <h2>1　给测验起一个中性名称</h2>
+    <label>编号（小写字母和数字）<input id="code" placeholder="s11"></label>
+    <label>显示名称<input id="title" placeholder="第 11 套"></label>
+    <label>AI 卷评<textarea id="summary" placeholder="只写有具体题号支持的判断和下一步练法"></textarea></label>
+    <label>材料说明<input id="gap" placeholder="页码、缺页和看不清的地方"></label>
+  </section>
+  <section class="panel">
+    <h2>2　逐张定位并另存</h2>
+    <p>先在本机永久裁掉或实色覆盖所有身份信息。选图后填首题号，按题号顺序点每题的中心。重复题号可在不同图分别点。点错可撤回。</p>
+    <input id="image" aria-label="已脱敏的图片" type="file" accept="image/png,image/jpeg,image/webp">
+    <div class="row">
+      <select id="kind" aria-label="材料类型"><option>题答同页</option><option>题纸</option><option>答题卡</option></select>
+      <label>首题 <input type="number" min="1" value="1" id="first"></label>
+      <label><input type="checkbox" id="extra">下一个为附加题</label>
+      <button id="undo">撤回上一个</button>
+    </div>
+    <p id="prompt" aria-live="polite"></p>
+    <canvas hidden></canvas>
+    <label><input id="review" type="checkbox">我已放大复核整图、边角及背面透印，没有身份信息或识别码。</label>
+    <button class="button" id="save">下载本图并加入索引</button>
+    <ol id="saved"></ol>
+  </section>
+  <section class="panel">
+    <h2>3　填写一条或多条逐题分析</h2>
+    <div class="row">
+      <label>题号 <input id="q" type="number" min="1"></label>
+      <select aria-label="专题" id="topic"></select>
+      <select aria-label="卷面情况" id="state"><option>待核实</option><option>正例</option><option>错答</option><option>部分作答</option><option>卡上留空</option><option>复算有异</option></select>
+    </div>
+    <label>小标题<input id="name"></label>
+    <label>卷面记录<textarea id="seen" placeholder="分别写题纸、答题卡和批注能确认的事实"></textarea></label>
+    <label>AI 分析<textarea id="analysis" placeholder="离线复算、可能原因、对应练法"></textarea></label>
+    <button id="add" class="button">加入本题</button>
+    <button id="remove">撤回上一题</button>
+    <ol id="added"></ol>
+  </section>
+  <section class="panel">
+    <h2>4　复核后写入本机副本</h2>
+    <p>把下载的图按原名放入 docs/pages。点击生成后，将下方完整内容粘贴到 docs/papers.js 的最后一个 ] 前，另存并按说明运行测试。</p>
+    <button id="generate" class="button">生成记录</button>
+    <textarea aria-label="待复核的新记录" id="output" readonly rows="9"></textarea>
+  </section>
+</main>
+</body>
+</html>
