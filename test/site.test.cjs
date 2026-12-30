@@ -51,6 +51,22 @@ test('原有测验不丢失，专题、原题与练习相互关联', () => {
   assert.doesNotMatch(JSON.stringify([papers,topics]), /[<>]|https?:|file:|\/Users\/|[\w.-]+@[\w.-]+/)
 })
 
+test('周末练习 07 第 23 题保留两处读数，不增加首批测验的抄式与计算复核卷数', () => {
+  const context = vm.createContext({
+    papers: papers.filter(p => Object.hasOwn(count, p.id)), topics,
+    location: {hash: '#topic/check'},
+    document: {querySelector: () => ({querySelector: () => ({}), focus() {}}), querySelectorAll: () => []},
+    window: {addEventListener() {}, scrollTo() {}}
+  })
+  vm.runInContext(fs.readFileSync(path.join(root, 'app.js'), 'utf8'), context)
+  assert.equal(vm.runInContext("frequency(topic('check'))", context), 3)
+  const bowl = papers.find(p => p.id === 'w07').notes.find(n => n.q === 23)
+  assert.equal(bowl.topic, 'check')
+  assert.equal(bowl.state, '待核实')
+  assert.match(bowl.seen, /21\.6.*27\.6.*勾/)
+  assert.match(bowl.analysis, /27\.6/)
+})
+
 test('发布目录白名单与脱敏图引用完全一致，不含原件、旁路图片或额外数据块', () => {
   assert.deepEqual(fs.readdirSync(root).sort(), ['app.js','index.html','mark.svg','pages','papers.js','practice.js','style.css'])
   const pages = path.join(root, 'pages')
