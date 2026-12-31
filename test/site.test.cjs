@@ -67,8 +67,45 @@ test('周末练习 07 第 23 题保留两处读数，不增加首批测验的抄
   assert.match(bowl.analysis, /27\.6/)
 })
 
+test('错题集索引可回到原卷，重练只收录有错答或未完成记录的题目', () => {
+  const {groups, workbook} = read('workbook.js', ';({groups, workbook})')
+  assert.equal(groups.length, 73)
+  assert.equal(new Set(groups.map(g => g.id + '/' + g.q)).size, groups.length)
+  for (const g of groups) {
+    const p = papers.find(p => p.id === g.id)
+    assert.ok(p.pages.some(pg => pg.points[g.q]))
+    assert.ok(g.title && g.pages && g.solution)
+  }
+  assert.equal(workbook.length, 8)
+  const selected = new Set()
+  for (const [i, sheet] of workbook.entries()) {
+    assert.equal(sheet.items.length, 3)
+    for (const [group, prompt, answer, steps] of sheet.items) {
+      const g = groups[group - 1]
+      const n = papers.find(p => p.id === g.id).notes.find(n => n.q === g.q)
+      assert.equal(n.state, i < 6 ? '错答' : i === 6 ? '卡上留空' : '部分作答')
+      assert.ok(prompt && answer && steps.length === 3)
+      selected.add(group)
+    }
+  }
+  assert.equal(selected.size, 24)
+  assert.doesNotMatch(JSON.stringify([groups, workbook]), /[<>]|https?:|file:|\/Users\/|[\w.-]+@[\w.-]+/)
+})
+
+test('两份公开 PDF 与逐页核对过的练习册、核对册一致', () => {
+  const approved = {
+    'student.pdf': 'c10e5a64e33384c7094185244350dad7336d84cc79e59d699a9c6165e318c053',
+    'parent.pdf': 'fe5778ab4eed98b173df2124b5150f6d7a6c2f519085e831e9643ba78733421b'
+  }
+  for (const [name, digest] of Object.entries(approved)) {
+    const file = path.join(root, name)
+    assert.ok(fs.lstatSync(file).isFile())
+    assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex'), digest)
+  }
+})
+
 test('发布目录白名单与脱敏图引用完全一致，不含原件、旁路图片或额外数据块', () => {
-  assert.deepEqual(fs.readdirSync(root).sort(), ['app.js','index.html','mark.svg','pages','papers.js','practice.js','style.css'])
+  assert.deepEqual(fs.readdirSync(root).sort(), ['app.js','index.html','mark.svg','pages','papers.js','parent.pdf','practice.js','student.pdf','style.css','workbook.js'])
   const pages = path.join(root, 'pages')
   const files = Array.from(papers.flatMap(p => p.pages.map((pg,i) => p.id + '-' + (i+1) + '.webp')))
   assert.deepEqual(fs.readdirSync(pages).sort(), files.sort())

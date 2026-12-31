@@ -71,6 +71,95 @@ function home() {
     </div>`
 }
 
+function books() {
+  return `<div class="heading title"><h1>错题集</h1><a href="#workbook/index">查题号与原卷 ${arrow}</a></div>
+    <p class="lead">先做学生册，再用家长册核对。整册可打开 PDF 打印，单页可在下方选题练习。</p>
+    <div class="books">
+      ${[['student','学生练习册','8 页','每页 3 题，留出演算区和复练记录。'],
+        ['parent','家长核对册','9 页','卷面记录、分步讲解和待核实清单。']].map(([id,title,pages,desc]) =>
+        `<section class="panel book ${id}">
+          <div class="kicker">A4　/　${pages}</div><h2>${title}</h2><p>${desc}</p>
+          <div class="actions"><a class="button ${id==='student'?'gold':''}" href="./${id}.pdf" target="_blank" rel="noopener" aria-label="查看并打印${title}">查看与打印 ↗</a>
+            <a href="./${id}.pdf" download="${title}.pdf" aria-label="下载${title} PDF">下载 PDF</a></div>
+        </section>`).join('')}
+    </div>
+    <div class="heading"><h2>按页重练</h2><small>18 道错答 · 6 道补答</small></div>
+    <div class="topic-list panel">${workbook.map((s,i)=>`<a class="topic-row" href="#workbook/${i+1}">
+      <span class="sequence">${number(i+1)}</span>
+      <div><h3>${s.title}</h3><p>${s.tip}</p></div>${arrow}</a>`).join('')}</div>`
+}
+
+function worksheet(page) {
+  const sheet = workbook[page-1]
+  return `<div class="sheet">
+    <div class="row sheet-tools">${back('workbook','错题集')}<button class="button" id="print-sheet">打印本页（无答案）</button></div>
+    <div class="kicker">错题重练　/　第 ${page} 页</div>
+    <h1>${sheet.title}</h1><p class="lead">${sheet.tip}</p>
+    ${sheet.items.map(([group,prompt,answer,steps],i)=>{
+      const g = groups[group-1]
+      const p = papers.find(p=>p.id===g.id)
+      return `<article class="panel drill">
+        <div class="row"><b class="badge">${number((page-1)*3+i+1)}</b>
+          <a href="${paperLink(p,g.q)}">${p.title} · ${question(g.q)} ↗</a></div>
+        <h2>${prompt}</h2>
+        <details><summary>答案与分步讲解</summary>
+          <div class="solution"><b>${answer}</b><ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol></div>
+        </details>
+        <div class="writing">答　_________________________________　　　 □ 独立完成　□ 再练</div>
+      </article>`
+    }).join('')}
+    <div class="heading">
+      ${page>1?back('workbook/'+(page-1),'上一页'):back('workbook','全部练习')}
+      ${page<workbook.length?`<a href="#workbook/${page+1}">下一页 ${arrow}</a>`:'<a href="#workbook">回到错题集</a>'}
+    </div></div>`
+}
+
+function bookIndex() {
+  const records = new Map(entries.map(n=>[n.paper.id+'/'+n.q, n]))
+  const rows = groups.map((g,i)=>{
+    const key = g.id+'/'+g.q
+    const n = records.get(key)
+    records.delete(key)
+    const index = workbook.findIndex(s=>s.items.some(([group])=>group===i+1))
+    return { ...g, paper:papers.find(p=>p.id===g.id), group:number(i+1), sheet:index+1,
+      state:n?.state || '仅旧册', topic:n?.topic }
+  }).concat([...records.values()])
+  const filters = {
+    '全部':()=>true,
+    '本册':r=>r.sheet,
+    '错答':r=>r.state==='错答',
+    '待补':r=>['卡上留空','部分作答'].includes(r.state),
+    '待核实':r=>r.state==='待核实',
+    '正例':r=>r.state==='正例',
+    '仅旧册':r=>r.state==='仅旧册'
+  }
+  main.innerHTML = `${back('workbook','错题集')}<h1>选题索引</h1>
+    <p class="lead">按题号回看原卷。旧册页码供查阅原来的纸质资料，仅旧册收录的题不判定为错答。</p>
+    <div class="lookup">
+      <input type="search" aria-label="搜索题目" placeholder="输入知识点、题号或旧册组号">
+      <select aria-label="按卷筛选"><option value="">全部测验</option>${papers.map(p=>`<option value="${p.id}">${p.title}</option>`).join('')}</select>
+      <select aria-label="按状态筛选">${Object.entries(filters).map(([label,f])=>`<option value="${label}">${label} · ${rows.filter(f).length}</option>`).join('')}</select>
+    </div><p class="caption" aria-live="polite"></p><div class="panel matches"></div>`
+  const search = main.querySelector('input')
+  const [paper,kind] = main.querySelectorAll('select')
+  function update() {
+    const term = search.value.replaceAll(' ','')
+    const matches = rows.filter(r=>{
+      const text = [r.paper.title, question(r.q), r.title, topic(r.topic)?.name, r.group?'旧册'+r.group+'组':'']
+      return (!paper.value || r.paper.id===paper.value) && filters[kind.value](r) && text.join('').replaceAll(' ','').includes(term)
+    })
+    main.querySelector('.caption').textContent = matches.length ? '找到 '+matches.length+' 条记录' : '没有匹配的题目，试试其他关键词或筛选条件。'
+    main.querySelector('.matches').innerHTML = matches.map(r=>`<article class="source">
+      <div><div class="row">${badge(r)}<b>${r.paper.title} · ${question(r.q)}</b></div>
+      <h3>${r.title}</h3>${r.group?`<small>旧册 ${r.group} 组　练习 ${r.pages} 页　解析 ${r.solution} 页</small>`:''}</div>
+      <div class="links">${r.sheet?`<a href="#workbook/${r.sheet}">重练第 ${r.sheet} 页</a>`:''}
+        <a href="${paperLink(r.paper,r.q)}">看原卷</a>${r.topic?`<a href="#drill/${r.topic}">同类练习</a>`:''}
+      </div></article>`).join('')
+  }
+  search.oninput = paper.onchange = kind.onchange = update
+  update()
+}
+
 function catalog() {
   return `<h1>测验档案</h1>
     <p class="lead">共 ${papers.length} 份卷、${papers.reduce((sum,p) => sum + p.pages.length, 0)} 张脱敏图。按卷名排列，测验日期待核实。未收到第 06 套材料。</p>
@@ -268,6 +357,13 @@ function render() {
         closeViewer = viewer(dialog,p,null,p.pages[button.dataset.sheet],true)
       }
     })
+  } else if (route === 'workbook') {
+    section = route
+    if (id === 'index') bookIndex()
+    else if (Number.isInteger(+id) && workbook[id-1]) {
+      main.innerHTML = worksheet(+id)
+      main.querySelector('#print-sheet').onclick = () => window.print()
+    } else main.innerHTML = books()
   } else if (route === 'papers') {
     section = route
     main.innerHTML = catalog()
