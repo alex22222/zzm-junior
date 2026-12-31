@@ -1,0 +1,90 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const vm = require('node:vm')
+const http = require('node:http')
+
+const context = vm.createContext({
+  location: {hash: '#topics'}, URLSearchParams,
+  document: {querySelector: () => ({querySelector: () => ({}), focus() {}, replaceChildren() {}}), body: {dataset: {}}},
+  window: {addEventListener() {}, scrollTo() {}}
+})
+for (const file of ['papers','practice','workbook','subjects','app']) {
+  vm.runInContext(fs.readFileSync(require.resolve('../pc/' + file + '.js'), 'utf8'), context)
+}
+
+test('作业科目独立于测验，旧数学链接保持原义', () => {
+  for (const [hash, section, subject] of [
+    ['#homework/math', 'homework', undefined], ['#homework', 'homework', undefined],
+    ['#math', 'home', '数学'], ['#papers', 'papers', '数学'], ['#paper/s04/20', 'paper', '数学'],
+    ['#physics', 'home', '物理'], ['#chemistry', 'home', '化学']
+  ]) {
+    context.location.hash = hash
+    const route = vm.runInContext('parseRoute()', context)
+    assert.equal(route.section, section)
+    assert.equal(route.subject?.name, subject)
+  }
+})
+
+test('列表和打包同时按科目与文件名筛选，保留特殊字符', () => {
+  context.files = [
+    {name: 'A+B & 1.pdf', subject: '语文'},
+    {name: 'a+b & 1.mp3', subject: '英语'},
+    {name: 'B.pdf', subject: '英语'}
+  ]
+  const result = vm.runInContext("homeworkList(files, '英语', '  A+B & 1  ')", context)
+  assert.deepEqual(Array.from(result.matches), [context.files[1]])
+  const url = new URL(result.zip, 'http://127.0.0.1:18762/zzm-junior/')
+  assert.equal(url.pathname, '/zzm-junior/download-zip')
+  assert.equal(url.searchParams.get('subject'), '英语')
+  assert.equal(url.searchParams.get('q'), 'a+b & 1')
+  assert.equal(url.searchParams.get('date'), null)
+  assert.equal(vm.runInContext("homeworkList(files, '全部', '').matches.length", context), 3)
+  assert.equal(vm.runInContext("homeworkList(files, '数学', '').matches.length", context), 0)
+})
+
+test('列表和打包同时按最后更新日期筛选，缺少日期的文件不编造', () => {
+  context.files = [
+    {name: 'today.pdf', subject: '数学', updated_at: '2026-12-30T15:14:00+08:00'},
+    {name: 'older.pdf', subject: '数学', updated_at: '2026-12-28T10:08:00+08:00'},
+    {name: 'unknown.pdf', subject: '英语'}
+  ]
+  const result = vm.runInContext("homeworkList(files, '全部', '', '2026-12-30')", context)
+  assert.deepEqual(Array.from(result.matches), [context.files[0]])
+  const url = new URL(result.zip, 'http://127.0.0.1:18762/zzm-junior/')
+  assert.equal(url.searchParams.get('date'), '2026-12-30')
+  assert.equal(vm.runInContext("homeworkList(files, '数学', '', '2026-12-28').matches.length", context), 1)
+  assert.equal(vm.runInContext("homeworkList(files, '全部', '', '').matches.length", context), 3)
+})
+
+test('本机预览只转发作业接口，隐藏本地路径，拒绝跨站同步', async t => {
+  const get = fetch
+  const server = http.createServer(require('../tools/preview.cjs'))
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const requests = []
+  t.mock.method(global, 'fetch', async (url, options) => {
+    requests.push([String(url), options.method])
+    if (url.endsWith('/status')) return Response.json({syncing: false, ok: false, finished_at: '2026-12-31T15:00:00', error: 'private'})
+    if (url.endsWith('/sync')) return Response.json({ok:true})
+    return Response.json({files: [{name:'a.pdf', subject:'语文', size:1, mtime:'2026-12-31T12:00:00+08:00', updated_at:'2026-12-30T15:14:00+08:00', path:'/private'}], syncing: false, homework_dir: '/private', last_sync: {ok: true, finished_at: '2026-12-30T15:00:00'}})
+  })
+  const request = (path, options) => get('http://127.0.0.1:' + server.address().port + '/zzm-junior/' + path, options)
+  assert.equal((await request('')).status, 200)
+  assert.equal((await request('tools/preview.cjs')).status, 404)
+  assert.equal((await request('api/sync')).status, 404)
+  assert.equal((await request('api/sync', {method:'POST', headers:{origin:'https://example.org'}})).status, 403)
+  assert.equal(requests.length, 0)
+  const res = await request('api/files')
+  assert.equal(res.headers.get('cache-control'), 'no-store')
+  const payload = await res.json()
+  assert.deepEqual(payload.files, [{name:'a.pdf', subject:'语文', size:1, mtime:'2026-12-31T12:00:00+08:00', updated_at:'2026-12-30T15:14:00+08:00'}])
+  assert.equal(payload.last_sync.ok, false, '同步中断时，旧清单里的成功记录不能覆盖更新的失败状态')
+  assert.doesNotMatch(JSON.stringify(payload), /private/)
+  assert.deepEqual(requests, [['http://127.0.0.1:8765/api/files', 'GET'], ['http://127.0.0.1:8765/api/status', 'GET']])
+  const origin = 'http://127.0.0.1:' + server.address().port
+  assert.equal((await request('api/sync', {method:'POST', headers:{origin}})).status, 403)
+  const sync = await request('api/sync', {method:'POST', headers:{origin, 'X-Homework':'sync'}})
+  assert.deepEqual(await sync.json(), {ok:true})
+  assert.deepEqual(requests.slice(2), [['http://127.0.0.1:8765/api/sync', 'POST']])
+})

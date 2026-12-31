@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'">
-  <title>本机录入 · 数学回看</title>
-  <link rel="stylesheet" href="../docs/style.css">
+  <title>本机录入 · 学习回看</title>
+  <link rel="stylesheet" href="../pc/style.css?v=4">
   <link rel="stylesheet" href="./entry.css">
-  <script defer src="../docs/papers.js"></script>
-  <script defer src="../docs/practice.js"></script>
+  <script defer src="../shared/papers.js"></script>
+  <script defer src="../shared/practice.js"></script>
   <script defer src="./entry.js"></script>
 </head>
 <body>
 <main class="wrap">
-  <h1>本机录入一份测验</h1>
-  <p class="lead">只处理已脱敏的单层图片。页面不上传、不自动保存。刷新会清空本次录入。</p>
+  <h1>本机录入一份数学测验</h1>
+  <p class="lead">只处理已脱敏的单层图片。页面不上传、不自动保存。刷新会清空本次录入。物理、化学有材料后再沿用同样步骤。</p>
   <section class="panel">
     <h2>1　给测验起一个中性名称</h2>
     <label>编号（小写字母和数字）<input id="code" placeholder="s11"></label>
@@ -55,7 +55,7 @@
   </section>
   <section class="panel">
     <h2>4　复核后写入本机副本</h2>
-    <p>把下载的图按原名放入 docs/pages。点击生成后，将下方完整内容粘贴到 docs/papers.js 的最后一个 ] 前，另存并按说明运行测试。</p>
+    <p>把下载的图按原名放入 shared/pages。点击生成后，将下方完整内容粘贴到 shared/papers.js 的最后一个 ] 前，另存后运行 node tools/sync.cjs 和测试。</p>
     <button id="generate" class="button">生成记录</button>
     <textarea aria-label="待复核的新记录" id="output" readonly rows="9"></textarea>
   </section>

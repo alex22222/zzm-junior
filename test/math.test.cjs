@@ -2,7 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const vm = require('node:vm')
-const code = fs.readFileSync(require.resolve('../docs/practice.js'), 'utf8')
+const code = fs.readFileSync(require.resolve('../shared/practice.js'), 'utf8')
 const topics = vm.runInNewContext(code + '\ntopics')
 function check(id, expected) {
   const drills = topics.find(t => t.id === id).drills.slice(0,expected.length)

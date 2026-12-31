@@ -1,0 +1,24 @@
+<view class="page" wx:if="{{topic}}">
+  <view class="panel">
+    <view class="kicker">AI 跨卷分析 · {{freq}} 份卷有需复核的表现</view>
+    <view class="h1">{{topic.name}}</view>
+    <view class="lead">{{topic.why}}</view>
+    <view class="h2 method">{{topic.label}}</view>
+    <view class="lead">{{topic.method}}</view>
+    <view class="btn" bindtap="openDrill">练 {{topic.drills.length}} 道变式</view>
+  </view>
+  <view class="h2 block">回到卷面</view>
+  <view class="panel">
+    <view class="source" wx:for="{{refs}}" wx:key="label" data-id="{{item.paperId}}" data-q="{{item.q}}" bindtap="openPaper">
+      <view class="grow">
+        <view class="row-start">
+          <text class="badge {{item.badge}}">{{item.state}}</text>
+          <text class="name">{{item.label}}</text>
+        </view>
+        <view class="name">{{item.title}}</view>
+        <view class="caption">{{item.seen}}</view>
+      </view>
+      <view class="link">→</view>
+    </view>
+  </view>
+</view>

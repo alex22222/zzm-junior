@@ -1,0 +1,6 @@
+.method { margin-top: 20rpx; }
+.btn { margin-top: 24rpx; }
+.block { margin-top: 32rpx; }
+.grow { flex: 1; }
+.name { font-weight: 750; margin-top: 8rpx; }
+.row-start { display: flex; align-items: center; gap: 12rpx; }

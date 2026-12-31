@@ -1,0 +1,15 @@
+<view class="page">
+  <view class="h1">测验档案</view>
+  <view class="lead">共 {{stats.papers}} 份卷、{{stats.pages}} 张脱敏图。按卷名排列，测验日期待核实。未收到第 06 套材料。</view>
+  <view class="panel" wx:for="{{papers}}" wx:key="id">
+    <view class="row" data-id="{{item.id}}" data-q="{{item.firstQ}}" bindtap="openPaper">
+      <view class="h2">{{item.title}}</view>
+      <view class="link">→</view>
+    </view>
+    <view class="caption">{{item.pageCount}} 张图 · {{item.noteCount}} 条复盘</view>
+    <view class="summary">{{item.summary}}</view>
+    <view class="chips">
+      <view class="chip" wx:for="{{item.notes}}" wx:for-item="note" wx:key="q" data-id="{{item.id}}" data-q="{{note.q}}" bindtap="openPaper">{{note.label}}</view>
+    </view>
+  </view>
+</view>

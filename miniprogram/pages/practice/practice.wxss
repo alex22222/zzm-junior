@@ -1,0 +1,2 @@
+.grow { flex: 1; }
+.name { font-weight: 750; }

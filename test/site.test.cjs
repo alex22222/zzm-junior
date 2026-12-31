@@ -10,6 +10,10 @@ function read(name, variable) {
 }
 const papers = read('papers.js', 'papers')
 const topics = read('practice.js', 'topics')
+const {groups, workbook} = read('workbook.js', ';({groups, workbook})')
+const subjects = vm.runInNewContext(
+  ['papers.js','practice.js','workbook.js','subjects.js'].map(name => fs.readFileSync(path.join(root, name), 'utf8')).join('\n') + '\nsubjects'
+)
 const count = {s01:26, s02:29, s03:27, s04:29, s05:27, s07:27, s08:27, s09:28, s10:28, w07:26, mid:28}
 
 for (const p of papers) {
@@ -53,9 +57,10 @@ test('原有测验不丢失，专题、原题与练习相互关联', () => {
 
 test('周末练习 07 第 23 题保留两处读数，不增加首批测验的抄式与计算复核卷数', () => {
   const context = vm.createContext({
-    papers: papers.filter(p => Object.hasOwn(count, p.id)), topics,
+    papers: papers.filter(p => Object.hasOwn(count, p.id)), topics, groups, workbook,
+    subjects: subjects.map(s => s.id === 'math' ? { ...s, papers: papers.filter(p => Object.hasOwn(count, p.id)) } : s),
     location: {hash: '#topic/check'},
-    document: {querySelector: () => ({querySelector: () => ({}), focus() {}}), querySelectorAll: () => []},
+    document: {querySelector: () => ({querySelector: () => ({}), focus() {}, replaceChildren() {}}), querySelectorAll: () => [], body: {dataset: {}}},
     window: {addEventListener() {}, scrollTo() {}}
   })
   vm.runInContext(fs.readFileSync(path.join(root, 'app.js'), 'utf8'), context)
@@ -67,8 +72,18 @@ test('周末练习 07 第 23 题保留两处读数，不增加首批测验的抄
   assert.match(bowl.analysis, /27\.6/)
 })
 
+test('科目目录只把已核对的数学材料标为可回看', () => {
+  assert.equal(subjects.map(s => s.id).join(','), 'math,physics,chemistry')
+  assert.equal(subjects[0].ready, true)
+  assert.equal(subjects[0].papers.length, 11)
+  for (const subject of subjects.slice(1)) {
+    assert.equal(subject.ready, false)
+    assert.equal(subject.papers.length + subject.topics.length + subject.workbook.length + subject.books.length, 0)
+  }
+  assert.doesNotMatch(JSON.stringify(subjects.map(({papers, topics, groups, workbook, books, ...meta}) => meta)), /[<>]|https?:|file:|\/Users\/|[\w.-]+@[\w.-]+|张梓萌/)
+})
+
 test('错题集索引可回到原卷，重练只收录有错答或未完成记录的题目', () => {
-  const {groups, workbook} = read('workbook.js', ';({groups, workbook})')
   assert.equal(groups.length, 73)
   assert.equal(new Set(groups.map(g => g.id + '/' + g.q)).size, groups.length)
   for (const g of groups) {
@@ -105,7 +120,7 @@ test('两份公开 PDF 与逐页核对过的练习册、核对册一致', () => 
 })
 
 test('发布目录白名单与脱敏图引用完全一致，不含原件、旁路图片或额外数据块', () => {
-  assert.deepEqual(fs.readdirSync(root).sort(), ['app.js','index.html','mark.svg','pages','papers.js','parent.pdf','practice.js','student.pdf','style.css','workbook.js'])
+  assert.deepEqual(fs.readdirSync(root).sort(), ['app.js','index.html','mark.svg','pages','papers.js','parent.pdf','practice.js','student.pdf','style.css','subjects.js','workbook.js'])
   const pages = path.join(root, 'pages')
   const files = Array.from(papers.flatMap(p => p.pages.map((pg,i) => p.id + '-' + (i+1) + '.webp')))
   assert.deepEqual(fs.readdirSync(pages).sort(), files.sort())

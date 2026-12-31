@@ -1,0 +1,58 @@
+<view class="page" wx:if="{{paper}}">
+  <picker range="{{papers}}" value="{{paperIndex}}" bindchange="onPaper">
+    <view class="picker">{{paper.title}} ▾</view>
+  </picker>
+  <view class="lead"><text class="strong">AI 卷评 </text>{{paper.summary}}</view>
+
+  <picker range="{{questions}}" value="{{questionIndex}}" bindchange="onQuestion">
+    <view class="picker">{{questions[questionIndex]}} ▾</view>
+  </picker>
+  <view class="chips">
+    <view class="chip {{item.active ? 'on' : ''}}" wx:for="{{paper.notes}}" wx:key="q" data-q="{{item.q}}" bindtap="pickNote">{{item.q}} 题</view>
+  </view>
+
+  <view class="panel">
+    <view class="row">
+      <view class="name">{{sheetTitle}}</view>
+      <view class="link" bindtap="preview">放大</view>
+    </view>
+    <view class="chips">
+      <view class="chip {{sheetIndex === index ? 'on' : ''}}" wx:for="{{sheets}}" wx:key="*this" data-index="{{index}}" bindtap="pickSheet">{{item}}</view>
+    </view>
+    <view class="sheet" bindtap="preview">
+      <image class="paper-image" src="{{image}}" mode="widthFix" show-menu-by-longpress="{{false}}"></image>
+      <view wx:if="{{showPin}}" class="pin" style="left: {{pinX}}%; top: {{pinY}}%;"></view>
+    </view>
+    <view class="caption">{{paper.gap}}</view>
+  </view>
+
+  <view class="panel" wx:if="{{note}}">
+    <view class="row-start">
+      <text class="badge {{note.badge}}">{{note.state}}</text>
+      <text class="link" bindtap="openTopic">{{note.topicName}} →</text>
+    </view>
+    <view class="h2">{{note.title}}</view>
+    <view class="h2 sub">卷面记录</view>
+    <view class="body">{{note.seen}}</view>
+    <view class="h2 sub">AI 分析</view>
+    <view class="body">{{note.analysis}}</view>
+    <view class="btn" bindtap="openDrill">练同类题</view>
+  </view>
+  <view class="panel" wx:else>
+    <view class="h2">本题可查阅卷面</view>
+    <view class="lead">尚未收录这道题的单独分析。没有记录的题目不推定为正确。</view>
+  </view>
+
+  <view class="h2 block">本卷复盘</view>
+  <view class="panel">
+    <view class="source" wx:for="{{paper.notes}}" wx:key="q" data-q="{{item.q}}" bindtap="pickNote">
+      <view class="grow">
+        <view class="row-start">
+          <text class="badge {{item.badge}}">{{item.state}}</text>
+          <text class="name">{{item.label}}</text>
+        </view>
+        <view class="caption">{{item.title}}</view>
+      </view>
+    </view>
+  </view>
+</view>

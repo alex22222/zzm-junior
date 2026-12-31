@@ -1,0 +1,8 @@
+<view class="page" wx:if="{{subject}}">
+  <view class="panel empty">
+    <view class="kicker">{{subject.name}} / {{subject.term}}</view>
+    <view class="h1">{{subject.name}}回看</view>
+    <view class="lead">本科目还没有脱敏后的测验、复盘或练习。有材料后，会按数学同样的方式加入档案、薄弱点和错题重练。现在不展示推测内容。</view>
+    <view class="btn" bindtap="goMath">先看数学</view>
+  </view>
+</view>

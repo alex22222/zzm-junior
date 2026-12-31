@@ -1,0 +1,14 @@
+<view class="page" wx:if="{{topic}}">
+  <view class="h1">{{topic.name}}</view>
+  <view class="lead">{{topic.label}} · 先独立写下步骤，再核对答案。</view>
+  <view class="panel" wx:for="{{drills}}" wx:key="index">
+    <view class="kicker">变式 {{item.seq}} / {{item.total}}</view>
+    <view class="h2">{{item.prompt}}</view>
+    <view class="link toggle" data-index="{{item.index}}" bindtap="toggle">{{item.open ? '收起答案' : '答案与分步讲解'}}</view>
+    <view wx:if="{{item.open}}" class="solution">
+      <view class="answer">{{item.answer}}</view>
+      <view class="step" wx:for="{{item.steps}}" wx:for-item="step" wx:key="*this">{{index + 1}}. {{step}}</view>
+    </view>
+  </view>
+  <view class="link" bindtap="openTopic">回看原题与分析 →</view>
+</view>

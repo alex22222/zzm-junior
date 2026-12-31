@@ -1,0 +1,6 @@
+.sheet {
+  width: 100%;
+  margin-top: 20rpx;
+  background: #fff;
+  border-radius: 12rpx;
+}

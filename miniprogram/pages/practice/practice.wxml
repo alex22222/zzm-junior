@@ -1,0 +1,14 @@
+<view class="page">
+  <view class="h1">变式练习</view>
+  <view class="lead">选一个专题，先在纸上作答，再展开分步讲解。</view>
+  <view class="panel">
+    <view class="topic-row" wx:for="{{topics}}" wx:key="id" data-id="{{item.id}}" bindtap="open">
+      <view class="seq">{{item.seq}}</view>
+      <view class="grow">
+        <view class="name">{{item.name}}</view>
+        <view class="caption">{{item.label}} · {{item.info}}</view>
+      </view>
+      <view class="link">→</view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,14 @@
+<view class="page">
+  <view class="h1">薄弱点</view>
+  <view class="lead">按练习建议排列。份数只计有问题记录的不同卷，含未完成项，不含正例和待核实项。</view>
+  <view class="panel">
+    <view class="topic-row" wx:for="{{topics}}" wx:key="id" data-id="{{item.id}}" bindtap="open">
+      <view class="seq">{{item.seq}}</view>
+      <view class="grow">
+        <view class="name">{{item.name}}</view>
+        <view class="caption">{{item.label}} · {{item.info}}</view>
+      </view>
+      <view class="link">→</view>
+    </view>
+  </view>
+</view>

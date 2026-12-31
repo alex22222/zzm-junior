@@ -1,0 +1,53 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/math/math",
+    "pages/homework/homework",
+    "pages/workbook/workbook",
+    "pages/papers/papers",
+    "pages/topics/topics",
+    "pages/topic/topic",
+    "pages/practice/practice",
+    "pages/drill/drill",
+    "pages/lookup/lookup",
+    "pages/sheet/sheet",
+    "pages/subject/subject"
+  ],
+  "subpackages": [
+    { "root": "pkg-s01", "pages": ["pages/paper/paper"] },
+    { "root": "pkg-s02", "pages": ["pages/paper/paper"] },
+    { "root": "pkg-s03", "pages": ["pages/paper/paper"] },
+    { "root": "pkg-s04", "pages": ["pages/paper/paper"] },
+    { "root": "pkg-s05", "pages": ["pages/paper/paper"] },
+    { "root": "pkg-s07", "pages": ["pages/paper/paper"] },
+    { "root": "pkg-s08", "pages": ["pages/paper/paper"] },
+    { "root": "pkg-s09", "pages": ["pages/paper/paper"] },
+    { "root": "pkg-s10", "pages": ["pages/paper/paper"] },
+    { "root": "pkg-mid", "pages": ["pages/paper/paper"] },
+    { "root": "pkg-w07", "pages": ["pages/paper/paper"] },
+    { "root": "pkg-books", "pages": ["pages/books/books"] },
+    { "root": "pkg-student", "pages": ["pages/book/book"] },
+    { "root": "pkg-parent", "pages": ["pages/book/book"] }
+  ],
+  "window": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "学习回看",
+    "navigationBarBackgroundColor": "#0f6a5a",
+    "backgroundColor": "#f3f6f4"
+  },
+  "tabBar": {
+    "color": "#6b7c85",
+    "selectedColor": "#0f6a5a",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/home/home", "text": "总览", "iconPath": "images/home.png", "selectedIconPath": "images/home-on.png" },
+      { "pagePath": "pages/math/math", "text": "数学", "iconPath": "images/math.png", "selectedIconPath": "images/math-on.png" },
+      { "pagePath": "pages/homework/homework", "text": "作业", "iconPath": "images/homework.png", "selectedIconPath": "images/homework-on.png" },
+      { "pagePath": "pages/workbook/workbook", "text": "错题", "iconPath": "images/book.png", "selectedIconPath": "images/book-on.png" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

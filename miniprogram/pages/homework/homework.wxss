@@ -1,0 +1,8 @@
+.search { background: #fff; border: 1rpx solid #d7e0e4; border-radius: 16rpx; padding: 18rpx 20rpx; margin-top: 20rpx; }
+.chips { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 16rpx; }
+.chip { background: #fff; border: 1rpx solid #d7e0e4; border-radius: 999rpx; padding: 8rpx 18rpx; }
+.chip.on { background: #e8f4ef; color: #0f6a5a; border-color: #cfe3da; font-weight: 700; }
+.file { display: flex; gap: 16rpx; padding: 20rpx 0; border-bottom: 1rpx solid #eef2f0; }
+.file:last-child { border-bottom: 0; }
+.grow { flex: 1; }
+.name { font-weight: 700; }

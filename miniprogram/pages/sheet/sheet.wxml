@@ -1,0 +1,21 @@
+<view class="page" wx:if="{{sheet}}">
+  <view class="kicker">错题重练 / 第 {{page}} 页</view>
+  <view class="h1">{{sheet.title}}</view>
+  <view class="lead">{{sheet.tip}}</view>
+  <view class="panel" wx:for="{{items}}" wx:key="index">
+    <view class="row">
+      <text class="badge neutral">{{item.seq}}</text>
+      <text class="link" data-id="{{item.paperId}}" data-q="{{item.q}}" bindtap="openPaper">{{item.source}} →</text>
+    </view>
+    <view class="h2 prompt">{{item.prompt}}</view>
+    <view class="link" data-index="{{item.index}}" bindtap="toggle">{{item.open ? '收起答案' : '答案与分步讲解'}}</view>
+    <view wx:if="{{item.open}}" class="solution">
+      <view class="answer">{{item.answer}}</view>
+      <view class="step" wx:for="{{item.steps}}" wx:for-item="step" wx:key="*this">{{index + 1}}. {{step}}</view>
+    </view>
+  </view>
+  <view class="row nav">
+    <view class="link" bindtap="prev">{{page > 1 ? '上一页' : ''}}</view>
+    <view class="link" bindtap="next">{{page < total ? '下一页 →' : ''}}</view>
+  </view>
+</view>

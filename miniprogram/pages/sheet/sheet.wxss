@@ -1,0 +1,5 @@
+.prompt { margin-top: 16rpx; white-space: pre-wrap; }
+.solution { margin-top: 16rpx; background: #f7faf8; border-radius: 16rpx; padding: 20rpx; }
+.answer { font-weight: 800; }
+.step { margin-top: 8rpx; color: #3d4c56; }
+.nav { margin-top: 28rpx; }

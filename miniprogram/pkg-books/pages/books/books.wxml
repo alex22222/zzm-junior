@@ -1,0 +1,14 @@
+<view class="page">
+  <view class="h1">练习册</view>
+  <view class="lead">学生册用来重练，家长册用来核对。点开后可逐页查看。</view>
+  <view class="panel">
+    <view class="h2">学生练习册</view>
+    <view class="lead">8 页，每页 3 题，留出演算区。</view>
+    <view class="btn" data-name="student" bindtap="open">打开学生册</view>
+  </view>
+  <view class="panel">
+    <view class="h2">家长核对册</view>
+    <view class="lead">卷面记录、分步讲解和待核实清单。</view>
+    <view class="btn gold" data-name="parent" bindtap="open">打开家长册</view>
+  </view>
+</view>

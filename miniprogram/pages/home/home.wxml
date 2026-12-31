@@ -1,0 +1,37 @@
+<view class="page">
+  <view class="h1">学习总览</view>
+  <view class="lead">数学已收录 {{mathStats.papers}} 份测验。物理、化学待加入材料。</view>
+
+  <view class="subject-grid">
+    <view
+      wx:for="{{subjects}}"
+      wx:key="id"
+      class="subject-card {{item.tone}} {{item.ready ? '' : 'pending'}}"
+      data-id="{{item.id}}"
+      bindtap="openSubject"
+    >
+      <view class="glyph">{{item.mark}}</view>
+      <view class="h2">{{item.name}}</view>
+      <view class="card-p">{{item.summary}}</view>
+      <view class="card-go">{{item.ready ? '进入' + item.name : '查看结构'}} →</view>
+    </view>
+  </view>
+
+  <view class="hero">
+    <view class="kicker light">数学优先练习 · {{freq}} 份卷出现符号错误</view>
+    <view class="hero-title">去掉绝对值，别漏了负号。</view>
+    <view class="hero-p">{{topWhy}}</view>
+    <view class="hero-actions">
+      <view class="btn gold" data-url="/pages/drill/drill?id=sign" bindtap="go">练 {{drillCount}} 道变式</view>
+      <view class="btn ghost" data-url="/pages/topic/topic?id=sign" bindtap="go">看原题与分析</view>
+    </view>
+    <view class="hero-link" bindtap="openSignPaper">打开第 04 套第 20 题 →</view>
+  </view>
+
+  <view class="panel shortcuts">
+    <view class="short" data-url="/pages/papers/papers" bindtap="go">测验档案 →</view>
+    <view class="short" data-url="/pages/topics/topics" bindtap="go">薄弱点 →</view>
+    <view class="short" data-url="/pages/practice/practice" bindtap="go">变式练习 →</view>
+    <view class="short" data-url="/pages/workbook/workbook" bindtap="go">错题集 →</view>
+  </view>
+</view>

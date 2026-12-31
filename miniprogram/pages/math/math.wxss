@@ -1,0 +1,11 @@
+.hero { margin-top: 24rpx; padding: 36rpx 32rpx; border-radius: 28rpx; color: #fff; background: #104d42; }
+.hero .kicker { color: #d7efe6; }
+.hero-title { font-size: 44rpx; font-weight: 800; margin: 12rpx 0; }
+.hero-p { color: #e7f4ee; }
+.hero-actions { display: flex; gap: 16rpx; margin-top: 24rpx; flex-wrap: wrap; }
+.hero-link { margin-top: 22rpx; color: #ffd475; font-weight: 700; }
+.block { margin-top: 32rpx; }
+.grow { flex: 1; }
+.name { font-weight: 750; }
+.tiles { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.tile { background: #f4f8f6; color: #0f6a5a; border-radius: 14rpx; padding: 14rpx 18rpx; font-weight: 700; }

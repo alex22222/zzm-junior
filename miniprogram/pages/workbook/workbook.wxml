@@ -1,0 +1,25 @@
+<view class="page">
+  <view class="row">
+    <view class="h1">错题集</view>
+    <view class="link" bindtap="openLookup">查题号 →</view>
+  </view>
+  <view class="lead">先做学生册，再用家长册核对。整册可打开 PDF，单页可在下方选题练习。</view>
+  <view class="panel" wx:for="{{books}}" wx:key="0">
+    <view class="kicker">A4 / {{item[2]}}</view>
+    <view class="h2">{{item[1]}}</view>
+    <view class="lead">{{item[3]}}</view>
+  </view>
+  <view class="btn" bindtap="openBooks">打开练习册 PDF</view>
+  <view class="h2 block">按页重练</view>
+  <view class="caption">18 道错答 · 6 道补答</view>
+  <view class="panel">
+    <view class="topic-row" wx:for="{{sheets}}" wx:key="page" data-page="{{item.page}}" bindtap="openSheet">
+      <view class="seq">{{item.seq}}</view>
+      <view class="grow">
+        <view class="name">{{item.title}}</view>
+        <view class="caption">{{item.tip}}</view>
+      </view>
+      <view class="link">→</view>
+    </view>
+  </view>
+</view>

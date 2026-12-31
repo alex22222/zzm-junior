@@ -1,0 +1,13 @@
+<view class="page">
+  <view class="h1">学生练习册</view>
+  <view class="lead">点任意一页可放大。共 {{pages.length}} 页。</view>
+  <image
+    wx:for="{{pages}}"
+    wx:key="*this"
+    class="sheet"
+    src="{{item}}"
+    mode="widthFix"
+    data-src="{{item}}"
+    bindtap="preview"
+  />
+</view>

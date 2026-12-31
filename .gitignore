@@ -1,3 +1,5 @@
 .local/
 output/
 .DS_Store
+.playwright-cli/
+miniprogram/project.private.config.json

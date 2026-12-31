@@ -1,0 +1,36 @@
+<view class="page">
+  <view class="h1">数学总览</view>
+  <view class="lead">{{stats.papers}} 份测验 / {{stats.notes}} 条复盘 / {{stats.drills}} 道变式</view>
+
+  <view class="hero">
+    <view class="kicker">优先练习 · {{freq}} 份卷出现符号错误</view>
+    <view class="hero-title">去掉绝对值，别漏了负号。</view>
+    <view class="hero-p">{{top.why}}</view>
+    <view class="hero-actions">
+      <view class="btn gold" data-url="/pages/drill/drill?id={{top.id}}" bindtap="go">练 {{top.drills.length}} 道变式</view>
+      <view class="btn ghost" data-url="/pages/topic/topic?id={{top.id}}" bindtap="go">看原题与分析</view>
+    </view>
+    <view class="hero-link" bindtap="openSign">打开第 04 套第 20 题 →</view>
+  </view>
+
+  <view class="h2 block">接下来练什么</view>
+  <view class="panel">
+    <view class="topic-row" wx:for="{{topics}}" wx:key="id" data-url="/pages/topic/topic?id={{item.id}}" bindtap="go">
+      <view class="seq">{{item.seq}}</view>
+      <view class="grow">
+        <view class="name">{{item.name}}</view>
+        <view class="caption">{{item.label}} · {{item.info}}</view>
+      </view>
+      <view class="link">→</view>
+    </view>
+  </view>
+
+  <view class="row block">
+    <view class="h2">按卷回看</view>
+    <view class="link" data-url="/pages/papers/papers" bindtap="go">测验档案 →</view>
+  </view>
+  <view class="panel tiles">
+    <view class="tile" wx:for="{{papers}}" wx:key="id" data-id="{{item.id}}" data-q="{{item.q}}" bindtap="openPaper">{{item.title}}</view>
+  </view>
+  <view class="caption">按卷名排列 · 未收录第 06 套</view>
+</view>
