@@ -109,7 +109,7 @@ function hub() {
     <div class="intro"><h1>学习总览</h1><p class="last-sync" aria-live="polite"></p></div>
     <section class="hero archive-hero">
       <div class="pitch">
-        <div class="eyebrow">${icon('clock')} 本机档案　·　每天 21:00 同步</div>
+        <div class="eyebrow">${icon('clock')} ${localPreview ? '本机档案' : '公开作业'}　·　每天 21:00 同步</div>
         <h2>每日作业 <small id="file-count"></small></h2>
         <div class="subject-files">${homeworkSubjects.slice(0,3).map(([id,name]) =>
           `<a href="#homework/${id}">${name} <b data-total="${id}"></b></a>`).join('')}</div>
@@ -168,9 +168,103 @@ function hub() {
 }
 
 async function archiveRequest(name, options) {
+  if (!localPreview) {
+    if (name !== 'files') throw new Error('公开页面不能同步')
+    const res = await fetch('./homework/files.json')
+    if (!res.ok) throw new Error('作业清单暂时无法读取')
+    return res.json()
+  }
   const res = await fetch('./api/' + name, options)
   if (!res.ok) throw new Error('作业站暂时无法连接')
   return res.json()
+}
+
+function homeworkHref(file) {
+  if (localPreview) return './download/' + [file.subject, file.name].map(encodeURIComponent).join('/')
+  return './homework/files/' + [file.subject, file.name].map(encodeURIComponent).join('/')
+}
+
+const crcTable = (() => {
+  const table = new Uint32Array(256)
+  for (let i = 0; i < 256; i++) {
+    let c = i
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+    table[i] = c >>> 0
+  }
+  return table
+})()
+
+function crc32(buf) {
+  let c = 0xffffffff
+  for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 8)
+  return (c ^ 0xffffffff) >>> 0
+}
+
+function zipStore(entries) {
+  const encoder = new TextEncoder()
+  const locals = []
+  const centrals = []
+  let offset = 0
+  for (const entry of entries) {
+    const name = encoder.encode(entry.name)
+    const crc = crc32(entry.data)
+    const local = new Uint8Array(30 + name.length)
+    const view = new DataView(local.buffer)
+    view.setUint32(0, 0x04034b50, true)
+    view.setUint16(4, 20, true)
+    view.setUint16(6, 0x0800, true)
+    view.setUint16(8, 0, true)
+    view.setUint32(14, crc, true)
+    view.setUint32(18, entry.data.length, true)
+    view.setUint32(22, entry.data.length, true)
+    view.setUint16(26, name.length, true)
+    local.set(name, 30)
+    const central = new Uint8Array(46 + name.length)
+    const cview = new DataView(central.buffer)
+    cview.setUint32(0, 0x02014b50, true)
+    cview.setUint16(4, 20, true)
+    cview.setUint16(6, 20, true)
+    cview.setUint16(8, 0x0800, true)
+    cview.setUint16(10, 0, true)
+    cview.setUint32(16, crc, true)
+    cview.setUint32(20, entry.data.length, true)
+    cview.setUint32(24, entry.data.length, true)
+    cview.setUint16(28, name.length, true)
+    cview.setUint32(42, offset, true)
+    central.set(name, 46)
+    locals.push(local, entry.data)
+    centrals.push(central)
+    offset += local.length + entry.data.length
+  }
+  const centralSize = centrals.reduce((sum, part) => sum + part.length, 0)
+  const end = new Uint8Array(22)
+  const eview = new DataView(end.buffer)
+  eview.setUint32(0, 0x06054b50, true)
+  eview.setUint16(8, entries.length, true)
+  eview.setUint16(10, entries.length, true)
+  eview.setUint32(12, centralSize, true)
+  eview.setUint32(16, offset, true)
+  const out = new Uint8Array(offset + centralSize + 22)
+  let cursor = 0
+  for (const part of locals) { out.set(part, cursor); cursor += part.length }
+  for (const part of centrals) { out.set(part, cursor); cursor += part.length }
+  out.set(end, cursor)
+  return out
+}
+
+async function downloadPublicZip(matches, label) {
+  const entries = []
+  for (const file of matches) {
+    const res = await fetch(homeworkHref(file))
+    if (!res.ok) throw new Error('打包下载失败')
+    entries.push({name: file.subject + '/' + file.name, data: new Uint8Array(await res.arrayBuffer())})
+  }
+  const blob = new Blob([zipStore(entries)], {type: 'application/zip'})
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = label
+  link.click()
+  URL.revokeObjectURL(link.href)
 }
 
 function syncLabel(last, syncing) {
@@ -182,20 +276,16 @@ function syncLabel(last, syncing) {
 
 async function loadSummary() {
   const status = main.querySelector('.last-sync')
-  if (!localPreview) {
-    status.textContent = '作业仅在本机预览中可用'
-    return
-  }
   try {
     const data = await archiveRequest('files')
     if (!status.isConnected) return
-    status.textContent = syncLabel(data.last_sync, data.syncing)
+    status.textContent = localPreview ? syncLabel(data.last_sync, data.syncing) : (data.published_at ? '上次发布 ' + data.published_at.slice(0,16).replace('T',' ') : '公开作业可下载')
     main.querySelector('#file-count').textContent = data.files.length + ' 个文件'
     for (const [id,name] of homeworkSubjects.slice(0,3)) {
       main.querySelector(`[data-total="${id}"]`).textContent = data.files.filter(f => f.subject === name).length
     }
   } catch {
-    status.textContent = '暂时无法读取本机作业'
+    status.textContent = localPreview ? '暂时无法读取本机作业' : '暂时无法读取公开作业'
   }
 }
 
@@ -230,21 +320,15 @@ function fileRow(file) {
   }
   size.textContent = file.size < 1024 ? file.size + ' B' : file.size < 1048576 ?
     (file.size / 1024).toFixed(1) + ' KB' : (file.size / 1048576).toFixed(1) + ' MB'
-  link.href = './download/' + [file.subject, file.name].map(encodeURIComponent).join('/')
+  link.href = homeworkHref(file)
   link.setAttribute('aria-label', '下载 ' + file.name)
   return row
 }
 
 function homeworkView(id) {
-  if (!localPreview) {
-    main.innerHTML = `<section class="empty panel"><h1>每日作业</h1>
-      <p>作业保存在本机。请在运行作业站的电脑上打开本机预览。</p>
-      <div class="actions"><a href="#home">返回首页 ${arrow}</a></div></section>`
-    return
-  }
   main.innerHTML = `<div class="heading title archive-title"><h1>每日作业</h1>
-      <button class="sync" disabled>${icon('sync')}立即同步</button></div>
-    <p class="caption">每天 21:00 自动同步　<span role="status">正在读取本机作业…</span></p>
+      <button class="sync" ${localPreview ? 'disabled' : 'hidden'}>${icon('sync')}立即同步</button></div>
+    <p class="caption">${localPreview ? '每天 21:00 自动同步' : '公开下载，每天同步后更新'}　<span role="status">${localPreview ? '正在读取本机作业…' : '正在读取作业…'}</span></p>
     <button class="retry" hidden>重新读取</button>
     <section class="archive" hidden>
       <div class="filters">
@@ -296,7 +380,18 @@ function homeworkView(id) {
     el('ul').replaceChildren(...matches.map(fileRow))
     el('.no-files').hidden = matches.length > 0
     zip.hidden = !matches.length
-    zip.href = href
+    zip.href = localPreview ? href : '#'
+    zip.onclick = localPreview ? null : async event => {
+      event.preventDefault()
+      zip.setAttribute('aria-busy', 'true')
+      try {
+        await downloadPublicZip(matches, selected === '全部' ? '每日作业.zip' : selected + '作业.zip')
+      } catch {
+        status.textContent = '打包下载失败，请改用单个文件下载。'
+      } finally {
+        zip.removeAttribute('aria-busy')
+      }
+    }
   }
   function choose(button) {
     selected = button.dataset.name
@@ -312,14 +407,14 @@ function homeworkView(id) {
     search.focus()
   }
   function failed() {
-    status.textContent = '无法连接本机作业站，请检查 8765 服务。'
+    status.textContent = localPreview ? '无法连接本机作业站，请检查 8765 服务。' : '无法读取公开作业清单。'
     retry.hidden = false
     archive.hidden = true
     sync.disabled = true
   }
   async function load() {
     retry.hidden = true
-    status.textContent = '正在读取本机作业…'
+    status.textContent = localPreview ? '正在读取本机作业…' : '正在读取作业…'
     try {
       const data = await archiveRequest('files')
       if (!archive.isConnected) return
@@ -338,9 +433,9 @@ function homeworkView(id) {
       }
       update()
       archive.hidden = false
-      status.textContent = syncLabel(data.last_sync, data.syncing)
-      sync.disabled = data.syncing
-      if (data.syncing) waitForSync()
+      status.textContent = localPreview ? syncLabel(data.last_sync, data.syncing) : (data.published_at ? '上次发布 ' + data.published_at.slice(0,16).replace('T',' ') : '可下载')
+      sync.disabled = !localPreview || data.syncing
+      if (localPreview && data.syncing) waitForSync()
     } catch {
       failed()
     }

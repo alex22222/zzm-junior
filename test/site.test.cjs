@@ -120,7 +120,7 @@ test('两份公开 PDF 与逐页核对过的练习册、核对册一致', () => 
 })
 
 test('发布目录白名单与脱敏图引用完全一致，不含原件、旁路图片或额外数据块', () => {
-  assert.deepEqual(fs.readdirSync(root).sort(), ['app.js','index.html','mark.svg','pages','papers.js','parent.pdf','practice.js','student.pdf','style.css','subjects.js','workbook.js'])
+  assert.deepEqual(fs.readdirSync(root).sort(), ['.nojekyll','app.js','homework','index.html','mark.svg','pages','papers.js','parent.pdf','practice.js','student.pdf','style.css','subjects.js','workbook.js'])
   const pages = path.join(root, 'pages')
   const files = Array.from(papers.flatMap(p => p.pages.map((pg,i) => p.id + '-' + (i+1) + '.webp')))
   assert.deepEqual(fs.readdirSync(pages).sort(), files.sort())

@@ -12,6 +12,7 @@ const mp = path.join(root, 'miniprogram')
 const dataFiles = ['papers.js', 'practice.js', 'workbook.js', 'subjects.js']
 const assets = ['mark.svg', 'student.pdf', 'parent.pdf']
 const publish = ['app.js', 'index.html', 'mark.svg', 'papers.js', 'parent.pdf', 'practice.js', 'student.pdf', 'style.css', 'subjects.js', 'workbook.js']
+const keep = new Set(['pages', 'homework', '.nojekyll'])
 const exportsOf = {
   'papers.js': 'module.exports = { papers }',
   'practice.js': 'module.exports = { topics }',
@@ -49,7 +50,7 @@ function writeMiniData() {
 function publishPc() {
   fs.mkdirSync(docs, {recursive: true})
   for (const name of fs.readdirSync(docs)) {
-    if (name === 'pages') continue
+    if (keep.has(name)) continue
     if (!publish.includes(name)) fs.rmSync(path.join(docs, name), {recursive: true, force: true})
   }
   for (const name of publish) copyFile(path.join(pc, name), path.join(docs, name))

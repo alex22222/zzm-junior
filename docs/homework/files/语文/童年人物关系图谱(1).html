@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>《童年》人物关系图谱 · 以阿廖沙为中心</title>
+<style>
+  :root{
+    --paper:#f6f1e7;
+    --paper-2:#fffaf0;
+    --ink:#2e3836;
+    --ink-soft:#6d7169;
+    --line:#ddd2be;
+    --accent:#a4563a;
+    --family:#b4553f;
+    --friend:#3d7d76;
+    --house:#87709f;
+    --center:#c08a35;
+    --warm:#b98a5a;
+    --cool:#718793;
+    --shadow:0 18px 45px rgba(63,49,30,.12);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 12% 8%,rgba(196,151,96,.10),transparent 32%),
+      radial-gradient(circle at 88% 92%,rgba(83,123,115,.10),transparent 35%),
+      var(--paper);
+    overflow:hidden;
+  }
+  .app{height:100vh;display:flex;flex-direction:column}
+
+  /* 顶栏 */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;gap:20px;
+    padding:16px 30px 13px;border-bottom:1px solid var(--line);
+    background:rgba(255,250,240,.78);backdrop-filter:blur(8px);z-index:5;
+  }
+  .brand h1{
+    margin:0;font-family:"Songti SC","STSong","Noto Serif CJK SC",serif;
+    font-size:24px;letter-spacing:2px;font-weight:700;
+  }
+  .brand p{margin:3px 0 0;font-size:12px;color:var(--ink-soft);letter-spacing:1px}
+  .nav{display:flex;gap:6px;background:rgba(222,210,190,.4);padding:5px;border-radius:999px}
+  .nav button{
+    border:0;background:transparent;color:var(--ink-soft);cursor:pointer;
+    padding:8px 18px;border-radius:999px;font-size:13px;letter-spacing:.5px;
+    transition:.22s;
+  }
+  .nav button:hover{color:var(--ink)}
+  .nav button.active{background:var(--paper-2);color:var(--accent);font-weight:700;box-shadow:0 2px 8px rgba(70,50,20,.1)}
+
+  /* 主体 */
+  .stage{flex:1;position:relative;min-height:0}
+  .view{position:absolute;inset:0;display:none;overflow:auto}
+  .view.active{display:block}
+
+  /* 关系图 */
+  #graphView{display:none;position:relative}
+  #graphView.active{display:block}
+  .graph-toolbar{
+    position:absolute;left:28px;top:20px;z-index:3;display:flex;flex-direction:column;gap:12px;
+    pointer-events:none;
+  }
+  .graph-toolbar > *{pointer-events:auto}
+  .legend{
+    background:rgba(255,250,240,.9);border:1px solid var(--line);border-radius:14px;
+    padding:12px 15px;box-shadow:0 6px 18px rgba(70,50,20,.06);max-width:250px;
+  }
+  .legend h3{margin:0 0 9px;font-size:12px;letter-spacing:1.5px;color:var(--ink-soft)}
+  .legend-row{display:flex;align-items:center;gap:8px;font-size:12px;margin:6px 0}
+  .dot{width:11px;height:11px;border-radius:50%;flex:none}
+  .legend-line{width:22px;height:0;border-top:2px solid;flex:none}
+  .search{display:flex;align-items:center;gap:8px;background:rgba(255,250,240,.94);
+    border:1px solid var(--line);border-radius:999px;padding:7px 13px;width:250px;
+    box-shadow:0 6px 18px rgba(70,50,20,.06)}
+  .search input{border:0;outline:0;background:transparent;flex:1;font-size:13px;color:var(--ink);min-width:0}
+  .search input::placeholder{color:#a6a195}
+  .search button{border:0;background:transparent;color:var(--ink-soft);cursor:pointer;font-size:16px;display:none}
+  .search.has-value button{display:block}
+
+  #graphWrap{height:100%;width:100%;display:flex;align-items:center;justify-content:center}
+  #graph{width:100%;height:100%;max-height:calc(100vh - 100px);user-select:none}
+  .hint{
+    position:absolute;right:28px;bottom:18px;font-size:12px;color:var(--ink-soft);
+    background:rgba(255,250,240,.8);padding:7px 13px;border-radius:999px;border:1px solid var(--line);
+  }
+
+  /* SVG 元素 */
+  .edge{fill:none;stroke-width:1.5;opacity:.48;transition:.3s}
+  .edge.secondary{stroke-width:1;stroke-dasharray:4 5;opacity:.26}
+  .edge-label{font-size:11px;fill:#7a6b58;paint-order:stroke;stroke:var(--paper);stroke-width:4px;
+    stroke-linejoin:round;pointer-events:none;transition:.3s}
+  .node{cursor:pointer;transition:opacity .25s}
+  .node circle.body{stroke-width:2;transition:.25s}
+  .node .initial{font-family:"Songti SC","STSong",serif;font-weight:700;fill:#fff;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+  .node .name{font-size:14px;font-weight:700;fill:#3a403c;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+  .node .chapter{font-size:10px;fill:#8d8a7f;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}
+  .node:hover circle.body,.node.hovered circle.body{filter:brightness(1.08);stroke:#2e3836;stroke-width:3}
+  .node.selected circle.body{stroke:#2e3836;stroke-width:3}
+  .node.selected .name,.node.hovered .name{fill:var(--accent)}
+  .node.dim{opacity:.16}
+  .node.match circle.body{stroke:#2e3836;stroke-width:3}
+  #graph.filtering .edge:not(.active),#graph.filtering .edge-label:not(.active){opacity:.08}
+  .center-ring{fill:none;stroke:var(--center);stroke-width:1.5;opacity:.35}
+  .center-pulse{animation:pulse 3.5s ease-in-out infinite;transform-origin:center}
+  @keyframes pulse{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:.08;transform:scale(1.12)}}
+
+  /* 详情面板 */
+  .detail{
+    position:absolute;right:0;top:0;bottom:0;width:420px;max-width:94vw;z-index:8;
+    background:rgba(255,251,243,.98);border-left:1px solid var(--line);
+    box-shadow:-16px 0 40px rgba(63,49,30,.12);
+    transform:translateX(102%);transition:transform .36s cubic-bezier(.22,.8,.3,1);
+    display:flex;flex-direction:column;
+  }
+  .detail.open{transform:translateX(0)}
+  .detail-head{padding:24px 26px 18px;border-bottom:1px solid var(--line);position:relative}
+  .close{position:absolute;right:18px;top:18px;border:1px solid var(--line);background:var(--paper-2);
+    width:32px;height:32px;border-radius:50%;cursor:pointer;color:var(--ink-soft);font-size:18px;line-height:1}
+  .close:hover{color:var(--accent);border-color:var(--accent)}
+  .badge{display:inline-block;font-size:11px;letter-spacing:1px;padding:4px 10px;border-radius:999px;
+    color:#fff;margin-bottom:10px}
+  .detail h2{margin:0;font-family:"Songti SC","STSong",serif;font-size:28px;letter-spacing:1px}
+  .fullname{font-size:12px;color:var(--ink-soft);margin-top:6px;line-height:1.6}
+  .meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+  .chip{font-size:11px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;
+    background:var(--paper-2);color:var(--ink-soft)}
+  .chip.accent{border-color:rgba(164,86,58,.35);color:var(--accent);background:rgba(164,86,58,.06)}
+  .detail-body{overflow-y:auto;padding:20px 26px 34px;flex:1}
+  .section-title{font-size:12px;letter-spacing:2px;color:var(--accent);font-weight:700;
+    margin:0 0 12px;display:flex;align-items:center;gap:10px}
+  .section-title::after{content:"";height:1px;background:var(--line);flex:1}
+  .traits{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:26px}
+  .trait{font-size:12px;padding:6px 11px;border-radius:8px;background:rgba(61,125,118,.10);
+    color:#316860;border:1px solid rgba(61,125,118,.22)}
+  .trait.none{background:rgba(120,115,100,.07);color:var(--ink-soft);border-color:var(--line)}
+  .timeline{position:relative;padding-left:22px}
+  .timeline::before{content:"";position:absolute;left:5px;top:6px;bottom:10px;width:1px;background:var(--line)}
+  .event{position:relative;padding:0 0 22px 8px}
+  .event::before{content:"";position:absolute;left:-21px;top:5px;width:9px;height:9px;border-radius:50%;
+    background:var(--paper-2);border:2px solid var(--accent)}
+  .event .ch{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:1px}
+  .event h4{margin:5px 0 6px;font-size:15px;font-family:"Songti SC","STSong",serif}
+  .event p{margin:0;font-size:13px;line-height:1.85;color:#5b615c}
+  .related{margin-top:8px}
+  .related .chip{cursor:pointer;transition:.2s}
+  .related .chip:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+  .source{margin-top:28px;font-size:11px;color:#9b968a;line-height:1.7;border-top:1px dashed var(--line);padding-top:12px}
+
+  /* 成长轨迹 */
+  .content-page{max-width:1080px;margin:0 auto;padding:36px 30px 60px}
+  .page-kicker{font-size:12px;letter-spacing:4px;color:var(--accent);margin-bottom:8px}
+  .page-title{font-family:"Songti SC","STSong",serif;font-size:34px;margin:0 0 12px;letter-spacing:2px}
+  .page-desc{color:var(--ink-soft);font-size:14px;line-height:1.9;max-width:760px;margin:0 0 30px}
+  .flow{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;position:relative}
+  .stage-card{background:var(--paper-2);border:1px solid var(--line);border-radius:16px;
+    padding:18px 18px 20px;box-shadow:0 8px 24px rgba(70,50,20,.05);position:relative;transition:.25s}
+  .stage-card:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+  .stage-num{font-family:"Songti SC",serif;font-size:30px;color:rgba(164,86,58,.28);line-height:1}
+  .stage-card h3{margin:10px 0 8px;font-size:17px;font-family:"Songti SC","STSong",serif}
+  .stage-card p{margin:0;font-size:13px;line-height:1.8;color:#5b615c}
+  .stage-card .ch{display:inline-block;margin-top:12px;font-size:11px;color:var(--accent);letter-spacing:1px}
+  .arrow{position:absolute;right:-15px;top:50%;transform:translateY(-50%);color:var(--accent);font-size:18px;z-index:2}
+  .answer-card{margin-top:26px;background:linear-gradient(135deg,rgba(255,250,240,.95),rgba(246,236,217,.9));
+    border:1px solid var(--line);border-left:4px solid var(--center);border-radius:14px;padding:22px 26px}
+  .answer-card h3{margin:0 0 12px;font-family:"Songti SC","STSong",serif;font-size:19px}
+  .answer-card p{margin:0;font-size:14px;line-height:2.1;color:#525851}
+
+  /* 章节目录 */
+  .chapter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:14px}
+  .chapter-card{background:var(--paper-2);border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;cursor:pointer;transition:.25s;box-shadow:0 6px 18px rgba(70,50,20,.04)}
+  .chapter-card:hover,.chapter-card.active{border-color:var(--accent);transform:translateY(-3px);box-shadow:var(--shadow)}
+  .chapter-card .num{font-family:"Songti SC",serif;font-size:24px;color:var(--accent)}
+  .chapter-card p{margin:8px 0 0;font-size:13px;line-height:1.75;color:#5b615c}
+  .chapter-detail{margin-top:24px;background:var(--paper-2);border:1px solid var(--line);
+    border-radius:16px;padding:22px 24px;box-shadow:0 8px 24px rgba(70,50,20,.05)}
+  .chapter-detail h3{margin:0 0 10px;font-family:"Songti SC","STSong",serif;font-size:20px}
+  .chapter-detail p{margin:0;font-size:14px;line-height:1.9;color:#5b615c}
+  .chapter-detail .related{margin-top:16px}
+  .chapter-detail .related .chip{border-color:rgba(61,125,118,.3);color:#316860;cursor:pointer}
+  .chapter-detail .related .chip:hover{border-color:var(--accent);color:var(--accent)}
+
+  @media(max-width:760px){
+    .topbar{padding:12px 16px;flex-direction:column;align-items:flex-start;gap:10px}
+    .brand h1{font-size:20px}
+    .nav button{padding:6px 12px;font-size:12px}
+    .graph-toolbar{left:12px;top:12px}
+    .legend{display:none}
+    .search{width:190px}
+    .hint{right:12px;bottom:10px;font-size:11px}
+    .detail{top:auto;bottom:0;width:100%;height:66vh;border-left:0;border-top:1px solid var(--line);
+      transform:translateY(102%);border-radius:18px 18px 0 0}
+    .detail.open{transform:translateY(0)}
+    .flow{grid-template-columns:1fr}
+    .arrow{display:none}
+    .content-page{padding:24px 18px 50px}
+    .page-title{font-size:27px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>《童年》人物关系图谱</h1>
+      <p>以阿廖沙为中心 · 点开人物，走进他的故事线</p>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-view="graph" class="active">人物关系</button>
+      <button data-view="growth">成长轨迹</button>
+      <button data-view="chapters">章节目录</button>
+    </nav>
+  </header>
+
+  <main class="stage">
+    <!-- 人物关系图 -->
+    <section class="view active" id="graphView">
+      <div class="graph-toolbar">
+        <div class="legend">
+          <h3>人物分类</h3>
+          <div class="legend-row"><span class="dot" style="background:var(--family)"></span>亲人 · 家族</div>
+          <div class="legend-row"><span class="dot" style="background:var(--friend)"></span>朋友 · 伙伴</div>
+          <div class="legend-row"><span class="dot" style="background:var(--house)"></span>家中其他人物</div>
+          <div class="legend-row"><span class="dot" style="background:var(--center)"></span>阿廖沙（中心）</div>
+          <h3 style="margin-top:12px">线与关系</h3>
+          <div class="legend-row"><span class="legend-line" style="border-color:var(--warm)"></span>与阿廖沙的关系</div>
+          <div class="legend-row"><span class="legend-line" style="border-color:#a9a29a;border-top-style:dashed"></span>人物之间的其他联系</div>
+        </div>
+        <label class="search" id="searchBox">
+          <span style="color:#a6a195">⌕</span>
+          <input id="searchInput" placeholder="搜索人物…" autocomplete="off">
+          <button id="clearSearch" title="清除">×</button>
+        </label>
+      </div>
+      <div id="graphWrap"><svg id="graph" viewBox="0 0 960 720" preserveAspectRatio="xMidYMid meet"></svg></div>
+      <div class="hint">单击人物查看故事线 · 按 Esc 返回</div>
+    </section>
+
+    <!-- 成长轨迹 -->
+    <section class="view" id="growthView">
+      <div class="content-page">
+        <div class="page-kicker">命运变化轨迹</div>
+        <h2 class="page-title">阿廖沙如何成长为那样的人</h2>
+        <p class="page-desc">从丧父的懵懂孩童，到走向“人间”的独立少年——苦难与爱同时塑造了他。下面六个阶段依据任务单中的轨迹图整理，点开中心人物也可查看完整故事线。</p>
+        <div class="flow" id="flow"></div>
+        <div class="answer-card">
+          <h3>核心问题的回答</h3>
+          <p>阿廖沙三岁丧父，寄居在外祖父家，目睹了暴力、贪婪、愚昧的小市民生活：舅舅们为争家产斗殴，外祖父动辄毒打孩子，小茨冈、格里戈里等好人接连被毁。但是，苦难没有压垮他——外祖母的慈爱、故事和信仰像黑暗中的光，滋养了他善良的天性；“好事情”教他观察和思考；街头伙伴让他懂得情义。在爱与苦难的双重磨砺下，他学会了分辨善恶、同情弱者、倔强地反抗欺辱，从一个懵懂孩童成长为坚强、勇敢、正直、心中充满爱的人。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 章节目录 -->
+    <section class="view" id="chaptersView">
+      <div class="content-page">
+        <div class="page-kicker">十三章速览</div>
+        <h2 class="page-title">《童年》章节目录</h2>
+        <p class="page-desc">点击任一章节，查看该章梗概与出场人物；点击人物标签，可回到关系图查看他的完整故事线。</p>
+        <div class="chapter-grid" id="chapterGrid"></div>
+        <div class="chapter-detail" id="chapterDetail" style="display:none"></div>
+      </div>
+    </section>
+
+    <!-- 人物详情 -->
+    <aside class="detail" id="detail">
+      <div class="detail-head">
+        <button class="close" id="closeDetail" title="关闭">×</button>
+        <span class="badge" id="dBadge">人物</span>
+        <h2 id="dName">人物</h2>
+        <div class="fullname" id="dFullname"></div>
+        <div class="meta" id="dMeta"></div>
+      </div>
+      <div class="detail-body">
+        <h3 class="section-title">性格关键词</h3>
+        <div class="traits" id="dTraits"></div>
+        <h3 class="section-title">故事线</h3>
+        <div class="timeline" id="dTimeline"></div>
+        <h3 class="section-title">相关人物</h3>
+        <div class="related" id="dRelated"></div>
+        <p class="source">内容依据《童年》阅读任务单（参考答案）整理：人物关系、性格分析、章节目录与成长轨迹。</p>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+const C = {
+  aliosha:{name:'阿廖沙', full:'阿廖沙 · 故事的叙述者', short:'阿', cat:'center', x:480, y:350, rel:'全书核心',
+    chapters:'贯穿全书', traits:['坚强倔强','正直善良','在苦难中学会分辨善恶','不屈服'],
+    related:['grandma','grandpa','mother','father','tsyganok','goodthing','street'],
+    events:[
+      {ch:'第一章', t:'丧父，幸福中断', d:'父亲马克西姆去世，随母亲和外祖母乘船前往尼日尼的外祖父家。'},
+      {ch:'第二至三章', t:'寄居外祖父家', d:'挨打、目睹舅舅争产、小茨冈之死。染坏桌布被打得失去知觉，病中倔强不肯讨饶。'},
+      {ch:'贯穿全书', t:'黑暗中的光明', d:'外祖母的关爱、故事与信仰，滋养了他善良的天性。'},
+      {ch:'第七至八章', t:'精神的启蒙', d:'与“好事情”交往，学会观察和思考，得到精神启蒙。'},
+      {ch:'第十至十二章', t:'家庭彻底破败', d:'母亲回来又再嫁，外祖父家业败落；上学后感到孤独压抑。'},
+      {ch:'第十三章', t:'走向“人间”', d:'母亲去世，外祖父与外祖母分伙；上街捡破烂谋生，走向独立生活。'}
+    ]},
+  father:{name:'父亲', full:'马克西姆', short:'父', cat:'family', x:480, y:150, rel:'父亲',
+    chapters:'第一章', traits:[], related:['mother','aliosha'],
+    events:[
+      {ch:'第一章', t:'死亡', d:'父亲去世，阿廖沙的幸福童年由此中断。'},
+      {ch:'第一章', t:'远行', d:'母亲和外祖母带着阿廖沙乘船前往尼日尼的外祖父家。'},
+      {ch:'第十一章', t:'外祖母的讲述', d:'外祖母讲述父亲的身世和父母的婚事，父亲的形象在回忆中重现。'}
+    ]},
+  grandma:{name:'外祖母', full:'阿库琳娜·伊凡诺夫娜', short:'外', cat:'family', x:680, y:350, rel:'外祖母',
+    chapters:'第一章起，贯穿全书', traits:['沉着冷静','勇敢又有智慧','慈爱','信仰坚定'],
+    related:['grandpa','aliosha','tsyganok','nanny','mikhail'],
+    events:[
+      {ch:'第一章起', t:'黑暗中的光', d:'在船上给“我”讲故事；慈爱、故事和信仰像黑暗中的光，一直呵护教导“我”。'},
+      {ch:'第四章', t:'染坊失火', d:'披上兽皮冲进大火，抱出硫酸盐；挺身拦住受惊的马；组织家人救火，发动邻居帮忙。'},
+      {ch:'第五章', t:'讲述身世', d:'与外祖父分别讲述各自的苦难身世。'},
+      {ch:'第六章', t:'受伤', d:'米哈伊尔舅舅带人闹事，砸伤了外祖母的手。'},
+      {ch:'第七章', t:'“两个上帝”', d:'外祖母与外祖父在信仰、性格上形成鲜明对照。'},
+      {ch:'第十一章', t:'往事', d:'讲述父亲的身世和父母的婚事。'},
+      {ch:'第十三章', t:'分伙', d:'与外祖父分伙过日子，仍给阿廖沙温暖与支撑。'}
+    ]},
+  grandpa:{name:'外祖父', full:'卡希林', short:'祖', cat:'family', x:621, y:491, rel:'外祖父',
+    chapters:'第二章起', traits:['吝啬','贪婪','专横残暴','偶尔流露温情'],
+    related:['grandma','aliosha','mikhail','yakov','grigory'],
+    events:[
+      {ch:'第二章', t:'第一次毒打', d:'因“我”染坏桌布而毒打“我”，打得失去知觉。'},
+      {ch:'第五章', t:'教“我”识字', d:'讲述自己的身世，也教阿廖沙识字。'},
+      {ch:'第七章', t:'“两个上帝”', d:'与外祖母的信仰、性格形成对照。'},
+      {ch:'第十二章', t:'家业败落', d:'儿子们争夺家产，家业走向衰败。'},
+      {ch:'第十三章', t:'分伙与讨饭', d:'与外祖母分伙过日子；破产后让外祖母去讨饭。'}
+    ]},
+  mother:{name:'母亲', full:'瓦尔瓦拉', short:'母', cat:'family', x:621, y:209, rel:'母亲',
+    chapters:'第一章，第十章起', traits:[], related:['father','aliosha','stepfather'],
+    events:[
+      {ch:'第一章', t:'投奔外祖父家', d:'父亲去世后，带“我”投奔外祖父家。'},
+      {ch:'第十章', t:'突然回来', d:'母亲突然回到外祖父家。'},
+      {ch:'第十一章', t:'婚事', d:'母亲的婚事牵动全家；外祖母讲述父母的往事。'},
+      {ch:'第十二章', t:'再嫁', d:'母亲再嫁，外祖父家业败落。'},
+      {ch:'第十三章', t:'病逝', d:'母亲去世，阿廖沙最终走向“人间”。'}
+    ]},
+  tsyganok:{name:'小茨冈', full:'伊凡 · 外祖母的养子', short:'茨', cat:'friend', x:480, y:550, rel:'朋友',
+    chapters:'第二、三章', traits:['乐观开朗','善良仗义','勤劳能干'],
+    related:['aliosha','grandma','yakov'],
+    events:[
+      {ch:'第二章', t:'挡鞭子', d:'常用胳膊替“我”挡住外祖父的鞭子；赶集时凭机灵“顺手”省钱；节日晚会上热情跳舞。'},
+      {ch:'第三章', t:'小茨冈之死', d:'帮雅科夫舅舅背十字架时被压死。'}
+    ]},
+  mikhail:{name:'米哈伊尔', full:'米哈伊尔舅舅 · 大舅舅', short:'米', cat:'family', x:199, y:187, rel:'大舅舅',
+    chapters:'第二章起，第六章闹事', traits:[], related:['yakov','grandma','grandpa'],
+    events:[
+      {ch:'第二章', t:'争产', d:'为分家与兄弟争吵斗殴。'},
+      {ch:'第六章', t:'上门闹事', d:'带人冲闹外祖父家，砸伤外祖母的手。'}
+    ]},
+  yakov:{name:'雅科夫', full:'雅科夫舅舅 · 二舅舅', short:'雅', cat:'family', x:358, y:49, rel:'二舅舅',
+    chapters:'第二章起', traits:['自私','放纵'], related:['mikhail','sasha','tsyganok'],
+    events:[
+      {ch:'第二章起', t:'为家产争吵', d:'与兄弟为家产争吵斗殴；曾打死了自己的妻子。'},
+      {ch:'第三章', t:'逼背十字架', d:'逼小茨冈背十字架，致其丧命。'}
+    ]},
+  sasha:{name:'萨沙', full:'雅科夫舅舅的儿子 · 表哥', short:'萨', cat:'family', x:339, y:209, rel:'表哥',
+    chapters:'第二、三章', traits:[], related:['yakov','aliosha'],
+    events:[
+      {ch:'第二章', t:'怂恿', d:'怂恿“我”染坏桌布，害“我”挨打。'},
+      {ch:'第三章', t:'逃学', d:'后来逃学逃跑。'}
+    ]},
+  grigory:{name:'格里戈里', full:'外祖父染坊的老师傅', short:'格', cat:'house', x:280, y:350, rel:'老师傅',
+    chapters:'第二、三章', traits:[], related:['grandpa','aliosha'],
+    events:[
+      {ch:'第二章', t:'被捉弄', d:'被舅舅们捉弄——顶针被烤热，烫伤了外祖父。'},
+      {ch:'后来', t:'失明与被赶走', d:'双目失明后被外祖父赶走。'}
+    ]},
+  goodthing:{name:'好事情', full:'房客 · “我”的第一个知识分子朋友', short:'好', cat:'friend', x:339, y:491, rel:'精神启蒙者',
+    chapters:'第七、八章', traits:['专注执着','博学睿智','外表孤僻','内心友善'],
+    related:['aliosha','grandpa'],
+    events:[
+      {ch:'第七、八章', t:'熔铅实验', d:'整日熔铅、做实验，专心致志。'},
+      {ch:'第八章', t:'结交', d:'耐心听“我”说话，教“我”观察和思考。'},
+      {ch:'后来', t:'被撵走', d:'被外祖父撵走，却留给阿廖沙长久的精神启蒙。'}
+    ]},
+  peter:{name:'彼得大叔', full:'马车夫、房客', short:'彼', cat:'house', x:775, y:487, rel:'房客',
+    chapters:'第八、九章', traits:[], related:['aliosha','three'],
+    events:[
+      {ch:'第八、九章', t:'讲故事', d:'常给“我”讲故事。'},
+      {ch:'第九章', t:'阻止交往', d:'反对“我”结交上校家的三兄弟。'},
+      {ch:'后来', t:'旧事败露', d:'因抢劫旧事发露而自杀。'}
+    ]},
+  nanny:{name:'叶夫根尼娅', full:'保姆叶夫根尼娅', short:'叶', cat:'house', x:343, y:645, rel:'保姆',
+    chapters:'第四章', traits:[], related:['grandma','aliosha'],
+    events:[
+      {ch:'第四章', t:'染坊失火', d:'听从外祖母指挥，搬出圣像。'}
+    ]},
+  stepfather:{name:'继父叶夫根尼', full:'继父叶夫根尼·马克西莫夫', short:'继', cat:'family', x:643, y:68, rel:'继父',
+    chapters:'第十一至十三章', traits:[], related:['mother','aliosha'],
+    events:[
+      {ch:'第十一至十三章', t:'争吵', d:'与母亲结婚后常争吵。'},
+      {ch:'第十二、十三章', t:'冷漠自私', d:'打骂母亲和“我”。'}
+    ]},
+  three:{name:'上校家三兄弟', full:'上校家的三兄弟 · 邻居伙伴', short:'兄', cat:'friend', x:794, y:266, rel:'邻居伙伴',
+    chapters:'第九章', traits:[], related:['aliosha','peter'],
+    events:[
+      {ch:'第九章', t:'被禁止的友谊', d:'“我”羡慕他们的友爱与整洁，却被两家大人禁止来往。'}
+    ]},
+  street:{name:'街头伙伴', full:'维亚希尔等街头伙伴', short:'街', cat:'friend', x:591, y:655, rel:'穷伙伴',
+    chapters:'第十二、十三章', traits:[], related:['aliosha'],
+    events:[
+      {ch:'第十二、十三章', t:'拾荒谋生', d:'一起捡破烂、到河边偷木板卖钱谋生，互相扶持。'},
+      {ch:'第十三章', t:'情义', d:'街头伙伴让阿廖沙懂得情义，陪他走向“人间”。'}
+    ]}
+};
+
+const COLORS={center:'#c08a35',family:'#b4553f',friend:'#3d7d76',house:'#87709f'};
+const CAT_LABEL={center:'全书核心',family:'亲人 · 家族',friend:'朋友 · 伙伴',house:'家中其他人物'};
+const chapters=[
+  '父亲去世，“我”随母亲和外祖母乘船前往尼日尼的外祖父家',
+  '舅舅们为分家争吵斗殴；“我”染坏桌布，第一次被外祖父毒打',
+  '小茨冈之死',
+  '染坊失火，外祖母指挥救火；娜塔莉亚舅妈难产而死',
+  '分家后迁居；外祖母和外祖父讲述各自的苦难身世，外祖父教“我”识字',
+  '米哈伊尔舅舅上门闹事，砸伤外祖母的手',
+  '“两个上帝”——外祖母与外祖父信仰、性格的对照',
+  '结识知识分子房客“好事情”',
+  '马车夫彼得大叔；“我”与上校家“三个小少爷”的友谊',
+  '母亲突然回来了',
+  '母亲的婚事；外祖母讲述父亲的身世和父母的婚事',
+  '母亲再嫁，外祖父家业败落；“我”上学，感到孤独压抑',
+  '母亲去世，外祖父与外祖母分伙；“我”捡破烂谋生，最终走向“人间”'
+];
+const chapterPeople={
+  1:['father','mother','grandma','aliosha'], 2:['grandpa','mikhail','yakov','sasha','aliosha'],
+  3:['tsyganok','yakov','aliosha'], 4:['grandma','nanny'], 5:['grandpa','grandma','aliosha'],
+  6:['mikhail','grandma'], 7:['grandma','grandpa'], 8:['goodthing','peter'],
+  9:['peter','three','aliosha'], 10:['mother'], 11:['mother','grandma','father'],
+  12:['mother','stepfather','grandpa','aliosha','street'],
+  13:['mother','stepfather','grandpa','grandma','street','aliosha']
+};
+const growth=[
+  {n:'01',t:'丧父，幸福中断',ch:'第一章',d:'父亲去世，阿廖沙随母亲和外祖母乘船离开，幸福中断。'},
+  {n:'02',t:'寄居外祖父家',ch:'第二至三章',d:'挨打、目睹舅舅争产、小茨冈之死。'},
+  {n:'03',t:'黑暗中的光明',ch:'贯穿全书',d:'外祖母的关爱与故事，照亮了灰暗的日子。'},
+  {n:'04',t:'精神启蒙',ch:'第七至八章',d:'与“好事情”交往，学会观察与思考。'},
+  {n:'05',t:'家庭彻底破败',ch:'第十至十二章',d:'母亲回来又再嫁，家业败落，孤独压抑。'},
+  {n:'06',t:'走向“人间”',ch:'第十三章',d:'母亲去世，捡破烂谋生，独立面对生活。'}
+];
+const secondary=[
+  ['father','mother'],['grandma','grandpa'],['mikhail','yakov'],['yakov','sasha'],
+  ['mother','stepfather'],['grandma','tsyganok'],['grandpa','grigory'],
+  ['grandma','nanny'],['mikhail','grandma'],['yakov','tsyganok']
+];
+
+const NS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('graph');
+let selected=null;
+
+function el(tag,attrs={}){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e}
+function relationColor(cat){return cat==='center'?'var(--center)':cat==='family'?'var(--warm)':'var(--cool)'}
+
+function renderGraph(){
+  svg.innerHTML='';
+  // 次级关系线
+  secondary.forEach(([a,b])=>{
+    const p1=C[a],p2=C[b];
+    svg.appendChild(el('line',{x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y,class:'edge secondary',stroke:'#a9a29a','data-a':a,'data-b':b}));
+  });
+  // 与阿廖沙的关系线 + 标签
+  Object.keys(C).forEach(id=>{
+    if(id==='aliosha')return;
+    const p=C[id], dx=p.x-480, dy=p.y-350, len=Math.hypot(dx,dy);
+    const nx=-dy/len, ny=dx/len, bend=(Object.keys(C).indexOf(id)%2?1:-1)*13;
+    const cx=480+dx/2+nx*bend, cy=350+dy/2+ny*bend;
+    const path=el('path',{d:`M480 350 Q${cx} ${cy} ${p.x} ${p.y}`,class:'edge',stroke:relationColor(p.cat),'data-node':id});
+    svg.appendChild(path);
+    const t=.55, lx=(1-t)*(1-t)*480+2*(1-t)*t*cx+t*t*p.x+nx*11;
+    const ly=(1-t)*(1-t)*350+2*(1-t)*t*cy+t*t*p.y+ny*11;
+    const label=el('text',{x:lx,y:ly,class:'edge-label','data-node':id,'text-anchor':'middle','dominant-baseline':'middle'});
+    label.textContent=p.rel;
+    svg.appendChild(label);
+  });
+  // 中心光环
+  svg.appendChild(el('circle',{cx:480,cy:350,r:79,class:'center-ring center-pulse'}));
+  svg.appendChild(el('circle',{cx:480,cy:350,r:70,class:'center-ring'}));
+  // 节点
+  Object.keys(C).forEach(id=>{
+    const d=C[id], isCenter=id==='aliosha', r=isCenter?54:(d.cat==='family'?26:24);
+    const g=el('g',{class:'node','data-node':id,role:'button','aria-label':d.name});
+    g.appendChild(el('circle',{cx:d.x,cy:d.y,r:r+6,fill:COLORS[d.cat],opacity:.10}));
+    g.appendChild(el('circle',{cx:d.x,cy:d.y,r:r,class:'body',fill:COLORS[d.cat],stroke:'#fff'}));
+    const ini=el('text',{x:d.x,y:d.y+1,class:'initial','font-size':isCenter?23:15});
+    ini.textContent=d.short;
+    g.appendChild(ini);
+    const name=el('text',{x:d.x,y:d.y+r+19,class:'name','font-size':isCenter?18:14});
+    name.textContent=d.name;
+    g.appendChild(name);
+    const ch=el('text',{x:d.x,y:d.y+r+35,class:'chapter'});
+    ch.textContent=isCenter?'全书核心':d.chapters.length>12?d.chapters.slice(0,12)+'…':d.chapters;
+    g.appendChild(ch);
+    g.addEventListener('click',()=>openDetail(id));
+    g.addEventListener('mouseenter',()=>highlightNode(id));
+    svg.appendChild(g);
+  });
+  svg.addEventListener('mouseleave',resetHighlight);
+}
+
+function resetHighlight(){
+  svg.querySelectorAll('.node').forEach(n=>{n.classList.remove('hovered')});
+  svg.querySelectorAll('.edge,.edge-label').forEach(e=>{
+    e.classList.remove('hovered');
+    e.style.strokeWidth=''; e.style.opacity='';
+  });
+}
+function highlightNode(id){
+  resetHighlight();
+  if(!id)return;
+  const node=svg.querySelector(`.node[data-node="${id}"]`);
+  if(node)node.classList.add('hovered');
+  svg.querySelectorAll(`[data-node="${id}"].edge, [data-node="${id}"].edge-label`).forEach(e=>{
+    e.classList.add('hovered'); e.style.strokeWidth=e.classList.contains('edge')?'2.6':''; e.style.opacity='1';
+  });
+  svg.querySelectorAll(`.edge.secondary[data-a="${id}"],.edge.secondary[data-b="${id}"]`).forEach(e=>{
+    e.style.opacity='.65'; e.style.strokeWidth='1.6';
+  });
+}
+
+function openDetail(id){
+  const d=C[id]; if(!d)return;
+  selected=id;
+  document.getElementById('dBadge').textContent=CAT_LABEL[d.cat];
+  document.getElementById('dBadge').style.background=COLORS[d.cat];
+  document.getElementById('dName').textContent=d.name;
+  document.getElementById('dFullname').textContent=d.full;
+  document.getElementById('dMeta').innerHTML=
+    `<span class="chip accent">与阿廖沙：${d.rel}</span><span class="chip">出现章节：${d.chapters}</span>`;
+  const traits=document.getElementById('dTraits');
+  traits.innerHTML=d.traits.length?d.traits.map(t=>`<span class="trait">${t}</span>`).join(''):
+    '<span class="trait none">任务单未单独归纳性格，以下为事件线索</span>';
+  document.getElementById('dTimeline').innerHTML=d.events.map(e=>
+    `<div class="event"><span class="ch">${e.ch}</span><h4>${e.t}</h4><p>${e.d}</p></div>`).join('');
+  document.getElementById('dRelated').innerHTML=d.related.map(r=>
+    `<span class="chip" data-go="${r}">${C[r].name}</span>`).join('');
+  document.getElementById('dRelated').querySelectorAll('[data-go]').forEach(c=>
+    c.addEventListener('click',()=>{switchView('graph');openDetail(c.dataset.go)}));
+  document.getElementById('detail').classList.add('open');
+  svg.querySelectorAll('.node').forEach(n=>n.classList.toggle('selected',n.dataset.node===id));
+  highlightNode(id);
+}
+function closeDetail(){
+  document.getElementById('detail').classList.remove('open');
+  svg.querySelectorAll('.node').forEach(n=>n.classList.remove('selected'));
+  selected=null; resetHighlight();
+}
+
+function renderGrowth(){
+  document.getElementById('flow').innerHTML=growth.map((s,i)=>
+    `<div class="stage-card"><div class="stage-num">${s.n}</div><h3>${s.t}</h3><p>${s.d}</p><span class="ch">${s.ch}</span>${i<growth.length-1?'<span class="arrow">→</span>':''}</div>`).join('');
+}
+function renderChapters(){
+  document.getElementById('chapterGrid').innerHTML=chapters.map((t,i)=>
+    `<div class="chapter-card" data-ch="${i+1}"><span class="num">${String(i+1).padStart(2,'0')}</span><p>${t}</p></div>`).join('');
+  document.querySelectorAll('.chapter-card').forEach(card=>card.addEventListener('click',()=>{
+    const n=Number(card.dataset.ch);
+    document.querySelectorAll('.chapter-card').forEach(c=>c.classList.toggle('active',c===card));
+    const box=document.getElementById('chapterDetail');
+    box.style.display='block';
+    box.innerHTML=`<h3>第 ${n} 章 · 章节梗概</h3><p>${chapters[n-1]}</p><div class="related">出场人物：${chapterPeople[n].map(p=>`<span class="chip" data-go="${p}">${C[p].name}</span>`).join('')}</div>`;
+    box.querySelectorAll('[data-go]').forEach(c=>c.addEventListener('click',()=>{switchView('graph');openDetail(c.dataset.go)}));
+    box.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }));
+}
+function switchView(view){
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===view+'View'));
+  if(view!=='graph')closeDetail();
+}
+
+document.getElementById('nav').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-view]'); if(b)switchView(b.dataset.view);
+});
+document.getElementById('closeDetail').addEventListener('click',closeDetail);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
+const searchInput=document.getElementById('searchInput'), searchBox=document.getElementById('searchBox');
+searchInput.addEventListener('input',()=>{
+  const q=searchInput.value.trim().toLowerCase();
+  searchBox.classList.toggle('has-value',!!q);
+  svg.classList.toggle('filtering',!!q);
+  const matches=new Set(Object.keys(C).filter(id=>!q||C[id].name.toLowerCase().includes(q)||C[id].full.toLowerCase().includes(q)));
+  svg.querySelectorAll('.node').forEach(n=>{
+    n.classList.toggle('match',!!q&&matches.has(n.dataset.node));
+    n.classList.toggle('dim',!!q&&!matches.has(n.dataset.node));
+  });
+  svg.querySelectorAll('.edge,.edge-label').forEach(e=>{
+    e.classList.toggle('active',!!q&&matches.has(e.dataset.node));
+  });
+});
+document.getElementById('clearSearch').addEventListener('click',()=>{
+  searchInput.value=''; searchInput.dispatchEvent(new Event('input'));
+});
+
+renderGraph(); renderGrowth(); renderChapters();
+</script>
+</body>
+</html>

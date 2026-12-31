@@ -4,6 +4,10 @@ function dayOf(file) {
   return (file.updated_at || '').slice(0, 10)
 }
 
+function fileUrl(base, file) {
+  return base + '/files/' + encodeURIComponent(file.subject) + '/' + encodeURIComponent(file.name)
+}
+
 Page({
   data: {
     subjects,
@@ -11,7 +15,7 @@ Page({
     keyword: '',
     files: [],
     shown: [],
-    status: '正在读取本机作业…',
+    status: '正在读取作业…',
     counts: {}
   },
   onShow() {
@@ -19,10 +23,10 @@ Page({
   },
   load() {
     const base = getApp().globalData.homeworkBase
-    this.setData({ status: '正在读取本机作业…' })
+    this.setData({ status: '正在读取作业…' })
     wx.request({
-      url: base + '/api/files',
-      timeout: 8000,
+      url: base + '/files.json',
+      timeout: 12000,
       success: res => {
         const files = (res.data && res.data.files) || []
         this.setData({
@@ -36,7 +40,7 @@ Page({
         this.setData({
           files: [],
           shown: [],
-          status: '作业保存在本机。请在运行作业站的电脑上打开开发者工具后再看。'
+          status: '暂时无法读取公开作业。请检查网络后重试。'
         })
       }
     })
@@ -68,7 +72,7 @@ Page({
     const base = getApp().globalData.homeworkBase
     wx.showLoading({ title: '打开中' })
     wx.downloadFile({
-      url: base + file.url,
+      url: fileUrl(base, file),
       success: res => {
         wx.openDocument({
           filePath: res.tempFilePath,

@@ -1,5 +1,5 @@
 App({
   globalData: {
-    homeworkBase: 'http://127.0.0.1:8765'
+    homeworkBase: 'https://alex22222.github.io/zzm-junior/homework'
   }
 })

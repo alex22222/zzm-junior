@@ -10,7 +10,7 @@ const read = (...parts) => fs.readFileSync(path.join(root, ...parts))
 const hash = buf => crypto.createHash('sha256').update(buf).digest('hex')
 const sharedData = ['papers.js', 'practice.js', 'workbook.js', 'subjects.js']
 const sharedAssets = ['mark.svg', 'student.pdf', 'parent.pdf']
-const publish = ['app.js', 'index.html', 'mark.svg', 'pages', 'papers.js', 'parent.pdf', 'practice.js', 'student.pdf', 'style.css', 'subjects.js', 'workbook.js']
+const publish = ['.nojekyll', 'app.js', 'homework', 'index.html', 'mark.svg', 'pages', 'papers.js', 'parent.pdf', 'practice.js', 'student.pdf', 'style.css', 'subjects.js', 'workbook.js']
 
 test('仓库按共用内容、PC 版和小程序分开', () => {
   for (const name of ['shared', 'pc', 'miniprogram', 'docs', 'tools', 'test']) {

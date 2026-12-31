@@ -1,6 +1,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
+
 const vm = require('node:vm')
 const http = require('node:http')
 
@@ -87,4 +88,18 @@ test('本机预览只转发作业接口，隐藏本地路径，拒绝跨站同�
   const sync = await request('api/sync', {method:'POST', headers:{origin, 'X-Homework':'sync'}})
   assert.deepEqual(await sync.json(), {ok:true})
   assert.deepEqual(requests.slice(2), [['http://127.0.0.1:8765/api/sync', 'POST']])
+})
+
+test('公开作业清单可下载，且不含本地路径或学生姓名', () => {
+  const catalog = JSON.parse(fs.readFileSync(require.resolve('../docs/homework/files.json'), 'utf8'))
+  assert.ok(catalog.files.length >= 70)
+  assert.equal(catalog.files.length, Object.values(catalog.counts).reduce((sum, n) => sum + n, 0))
+  assert.doesNotMatch(JSON.stringify(catalog), /\/Users\/|张梓萌|homework_dir/)
+  for (const file of catalog.files) {
+    const published = require('node:path').join(__dirname, '..', 'docs', 'homework', 'files', file.subject, file.name)
+    assert.ok(fs.lstatSync(published).isFile(), published)
+    assert.equal(fs.statSync(published).size, file.size)
+  }
+  const poetry = require('node:path').join(__dirname, '..', 'docs', 'homework', 'files', '语文', '“奋斗的历程”诗歌集（预备2班）.pdf')
+  assert.equal(fs.existsSync(poetry), false)
 })

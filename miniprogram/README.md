@@ -6,4 +6,4 @@
 
 题目数据来自仓库 `shared/`。改内容后在仓库根目录运行 `node tools/sync.cjs`，再回到开发者工具编译。
 
-作业只读取本机 `http://127.0.0.1:8765`。开发者工具需关闭合法域名校验。作业原件不打进小程序包。
+作业读取公开清单 `https://alex22222.github.io/zzm-junior/homework/files.json`。开发者工具需关闭合法域名校验；真机预览要把 `alex22222.github.io` 加到 request 和 downloadFile 合法域名。作业原件不打进小程序包。

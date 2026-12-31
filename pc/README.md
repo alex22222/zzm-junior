@@ -4,7 +4,7 @@
 
 在电脑上双击 `index.html`。旧的数学链接如 `#papers`、`#paper/s04/20`、`#workbook` 仍然可用。科目首页分别是 `#math`、`#physics`、`#chemistry`。每日作业入口是 `#homework`。
 
-作业文件只保存在本机。公开的 GitHub Pages 打不开作业清单。要在本机查看作业，先确认作业站已在 `http://127.0.0.1:8765` 运行，再于仓库根目录执行：
+公开站点 https://alex22222.github.io/zzm-junior/ 可以查看并下载已发布的每日作业。本机预览仍走作业站。要在本机查看最新作业，先确认作业站已在 `http://127.0.0.1:8765` 运行，再于仓库根目录执行：
 
 ```sh
 node tools/preview.cjs
