@@ -34,5 +34,9 @@ Page({
   },
   openSign() {
     wx.navigateTo({ url: paperUrl('s04', 20) })
+  },
+  openHomework() {
+    getApp().globalData.homeworkSubject = '数学'
+    wx.switchTab({ url: '/pages/homework/homework' })
   }
 })

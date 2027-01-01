@@ -10,6 +10,7 @@ Page({
     note: null,
     sheets: [],
     sheetIndex: 0,
+    directory: [],
     image: '',
     pinX: 50,
     pinY: 50,
@@ -66,6 +67,11 @@ Page({
       } : null,
       sheets: sheets.map(item => pageTitle(paper, item.page)),
       sheetIndex: 0,
+      directory: paper.pages.map((page, index) => {
+        const keys = Object.keys(page.points).filter(key => key !== '附')
+        const range = keys.length ? keys[0] + '–' + keys[keys.length - 1] + ' 题' : ''
+        return pageTitle(paper, page) + (range ? '  ' + range : '') + (page.points['附'] ? ' 及附加题' : '')
+      }),
       questionIndex: Math.max(0, (this.data.questionKeys || []).indexOf(String(q)))
     })
     this.showSheet(0, sheets)
@@ -100,6 +106,21 @@ Page({
   },
   pickSheet(e) {
     this.showSheet(Number(e.currentTarget.dataset.index))
+  },
+  openDirectory(e) {
+    const index = Number(e.currentTarget.dataset.index)
+    const page = this.paper.pages[index]
+    if (!page) return
+    const point = page.points[this.q] || [50, 50]
+    const image = imagePath(this.paper.id, index + 1)
+    this.setData({
+      image,
+      pinX: point[0],
+      pinY: point[1],
+      showPin: Boolean(page.points[this.q]),
+      sheetTitle: pageTitle(this.paper, page)
+    })
+    wx.previewImage({ urls: [image], current: image })
   },
   preview() {
     wx.previewImage({ urls: [this.data.image], current: this.data.image })

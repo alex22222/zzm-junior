@@ -1,6 +1,19 @@
 <view class="page">
   <view class="h1">学习总览</view>
-  <view class="lead">数学已收录 {{mathStats.papers}} 份测验。物理、化学待加入材料。</view>
+  <view class="lead">{{homeworkStatus}}</view>
+
+  <view class="hero homework">
+    <view class="kicker light">公开作业 · 每天同步后更新</view>
+    <view class="hero-title">每日作业 {{homeworkCount}} 个文件</view>
+    <view class="subject-files">
+      <view class="file-chip" data-subject="语文" bindtap="openHomework">语文 {{chineseCount}}</view>
+      <view class="file-chip" data-subject="数学" bindtap="openHomework">数学 {{mathCount}}</view>
+      <view class="file-chip" data-subject="英语" bindtap="openHomework">英语 {{englishCount}}</view>
+    </view>
+    <view class="hero-actions">
+      <view class="btn gold" bindtap="openHomework">查看全部作业</view>
+    </view>
+  </view>
 
   <view class="subject-grid">
     <view
@@ -34,4 +47,6 @@
     <view class="short" data-url="/pages/practice/practice" bindtap="go">变式练习 →</view>
     <view class="short" data-url="/pages/workbook/workbook" bindtap="go">错题集 →</view>
   </view>
+
+  <view class="about" bindtap="openAbout">分析依据、隐私与备案 →</view>
 </view>

@@ -11,7 +11,8 @@
     "pages/drill/drill",
     "pages/lookup/lookup",
     "pages/sheet/sheet",
-    "pages/subject/subject"
+    "pages/subject/subject",
+    "pages/about/about"
   ],
   "subpackages": [
     { "root": "pkg-s01", "pages": ["pages/paper/paper"] },
@@ -31,7 +32,7 @@
   ],
   "window": {
     "navigationBarTextStyle": "white",
-    "navigationBarTitleText": "学习回看",
+    "navigationBarTitleText": "我的DTC",
     "navigationBarBackgroundColor": "#0f6a5a",
     "backgroundColor": "#f3f6f4"
   },

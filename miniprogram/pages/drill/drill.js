@@ -26,5 +26,8 @@ Page({
   },
   openTopic() {
     wx.navigateTo({ url: '/pages/topic/topic?id=' + this.data.topic.id })
+  },
+  openPractice() {
+    wx.navigateTo({ url: '/pages/practice/practice' })
   }
 })

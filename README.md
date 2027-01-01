@@ -9,7 +9,7 @@
 | 共用内容 | [`shared/`](shared/) | 卷面记录、练习、错题册和脱敏图片 |
 | 网站发布 | [`docs/`](docs/) | GitHub Pages 只发布这一份 PC 静态站 |
 
-线上 PC 版：https://alex22222.github.io/zzm-junior/  
+线上 PC 版：https://learn.spaceflag.site/
 公开作业：同一地址打开“每日作业”，或直接读取 [`docs/homework/files.json`](docs/homework/files.json)。
 
 改内容只动 `shared/`，然后在仓库根目录运行：
@@ -18,7 +18,7 @@
 node tools/sync.cjs
 ```
 
-同步会更新 PC 源码、`docs/` 发布副本，以及小程序的数据模块和 JPEG 图片。每日作业由 `python3 tools/publish_homework.py` 发布到 `docs/homework/`，随 GitHub Pages 公开下载。钉钉同步仍在本机运行，已有的同名文件会跳过。含学生姓名的材料不会发布。作业原件不进入小程序包。
+同步会更新 PC 源码、`docs/` 发布副本，以及小程序的数据模块和 JPEG 图片。每日作业由 `python3 tools/publish_homework.py` 发布到 `docs/homework/`。钉钉同步结束后会执行 `python3 tools/publish_homework.py --push --deploy`：GitHub Pages 继续保留一份，同时把 `docs/` 部署到 EdgeOne，公开地址是 https://learn.spaceflag.site/ 。已有的同名文件会跳过。含学生姓名的材料不会发布。作业原件不进入小程序包。
 
 ## PC 版
 
@@ -28,7 +28,7 @@ GitHub Pages 继续发布 `docs/`，相对路径兼容 `/zzm-junior/`。请勿�
 
 ## 微信小程序
 
-用微信开发者工具打开 `miniprogram/`。说明见 [`miniprogram/README.md`](miniprogram/README.md)。小程序不能直接使用 WebP 和 PDF，同步脚本会把共用材料转成 JPEG，并按卷拆到分包。
+用微信开发者工具打开 `miniprogram/`。说明见 [`miniprogram/README.md`](miniprogram/README.md)。当前绑定已注册小程序 AppID `wxa3591edcdc8d4551`。小程序不能直接使用 WebP 和 PDF，同步脚本会把共用材料转成 JPEG，并按卷拆到分包。作业读取 https://learn.spaceflag.site/homework 。
 
 ## 增加下一份数学测验
 

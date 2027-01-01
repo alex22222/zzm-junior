@@ -24,6 +24,10 @@
       <view wx:if="{{showPin}}" class="pin" style="left: {{pinX}}%; top: {{pinY}}%;"></view>
     </view>
     <view class="caption">{{paper.gap}}</view>
+    <view class="directory">
+      <view class="caption">整卷索引 · {{directory.length}} 张图</view>
+      <view class="dir-item" wx:for="{{directory}}" wx:key="*this" data-index="{{index}}" bindtap="openDirectory">{{item}}</view>
+    </view>
   </view>
 
   <view class="panel" wx:if="{{note}}">

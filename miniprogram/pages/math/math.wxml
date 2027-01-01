@@ -1,6 +1,7 @@
 <view class="page">
   <view class="h1">数学总览</view>
   <view class="lead">{{stats.papers}} 份测验 / {{stats.notes}} 条复盘 / {{stats.drills}} 道变式</view>
+  <view class="link homework-link" bindtap="openHomework">数学作业 →</view>
 
   <view class="hero">
     <view class="kicker">优先练习 · {{freq}} 份卷出现符号错误</view>

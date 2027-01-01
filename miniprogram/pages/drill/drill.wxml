@@ -11,4 +11,5 @@
     </view>
   </view>
   <view class="link" bindtap="openTopic">回看原题与分析 →</view>
+  <view class="link more" bindtap="openPractice">换个专题 →</view>
 </view>

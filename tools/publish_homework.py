@@ -169,6 +169,7 @@ def git_push() -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="把本机作业发布成可公网访问的静态文件")
     parser.add_argument("--push", action="store_true", help="提交并推送 docs/homework")
+    parser.add_argument("--deploy", action="store_true", help="把 docs/ 部署到 EdgeOne")
     args = parser.parse_args()
     payload = publish()
     print(
@@ -176,6 +177,10 @@ def main() -> int:
     )
     if payload["skipped_private"]:
         print("private: " + " | ".join(payload["skipped_private"]))
+    if args.deploy:
+        deploy = subprocess.run([sys.executable, str(ROOT / "tools" / "deploy_edgeone.py")])
+        if deploy.returncode != 0:
+            return deploy.returncode or 1
     if args.push:
         git_push()
     return 0

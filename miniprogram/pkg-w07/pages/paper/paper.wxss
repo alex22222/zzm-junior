@@ -13,3 +13,6 @@
 .btn { margin-top: 22rpx; }
 .block { margin-top: 28rpx; }
 .grow { flex: 1; }
+.directory { margin-top: 18rpx; }
+.dir-item { padding: 12rpx 0; color: #0f6a5a; font-weight: 700; border-bottom: 1rpx solid #eef2f0; }
+.dir-item:last-child { border-bottom: 0; }

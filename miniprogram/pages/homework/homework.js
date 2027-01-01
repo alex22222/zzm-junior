@@ -1,81 +1,160 @@
-const subjects = ['全部', '语文', '数学', '英语', '未分类']
-
-function dayOf(file) {
-  return (file.updated_at || '').slice(0, 10)
-}
-
-function fileUrl(base, file) {
-  return base + '/files/' + encodeURIComponent(file.subject) + '/' + encodeURIComponent(file.name)
-}
+const {
+  kindOf,
+  actionLabel,
+  fileUrl,
+  dayOf,
+  sizeLabel,
+  filterFiles,
+  subjectTabs,
+  datesOf,
+  publishedLabel,
+  extOf,
+  copyPublicUrl
+} = require('../../utils/homework')
 
 Page({
   data: {
-    subjects,
+    tabs: [{ id: '', name: '全部', count: 0 }],
     subject: '全部',
     keyword: '',
+    dates: ['全部日期'],
+    dateIndex: 0,
     files: [],
     shown: [],
     status: '正在读取作业…',
-    counts: {}
+    failed: false,
+    playing: '',
+    paused: false
   },
   onShow() {
+    this.enableSpeaker()
+    const app = getApp()
+    const pending = app.globalData.homeworkSubject
+    if (pending) {
+      app.globalData.homeworkSubject = ''
+      this.setData({ subject: pending, keyword: '', dateIndex: 0 })
+    }
     this.load()
+  },
+  enableSpeaker(done) {
+    if (!wx.setInnerAudioOption) {
+      if (done) done()
+      return
+    }
+    wx.setInnerAudioOption({
+      obeyMuteSwitch: false,
+      speakerOn: true,
+      complete: () => {
+        if (done) done()
+      }
+    })
+  },
+  onUnload() {
+    this.stopAudio()
+    if (this.audio) {
+      this.audio.destroy()
+      this.audio = null
+    }
+  },
+  onHide() {
+    if (this.audio && this.data.playing && !this.data.paused) {
+      this.audio.pause()
+      this.setData({ paused: true })
+    }
   },
   load() {
     const base = getApp().globalData.homeworkBase
-    this.setData({ status: '正在读取作业…' })
+    this.setData({ status: '正在读取作业…', failed: false })
     wx.request({
       url: base + '/files.json',
       timeout: 12000,
       success: res => {
-        const files = (res.data && res.data.files) || []
+        if (res.statusCode !== 200 || !res.data || !Array.isArray(res.data.files)) {
+          this.fail()
+          return
+        }
+        const files = res.data.files
+        const dates = ['全部日期'].concat(datesOf(files))
+        const dateIndex = Math.min(this.data.dateIndex, dates.length - 1)
         this.setData({
           files,
-          counts: (res.data && res.data.counts) || {},
-          status: files.length + ' 个文件'
+          dates,
+          dateIndex: dateIndex < 0 ? 0 : dateIndex,
+          tabs: subjectTabs(files, this.data.subject),
+          status: publishedLabel(res.data),
+          failed: false
         })
         this.apply()
       },
-      fail: () => {
-        this.setData({
-          files: [],
-          shown: [],
-          status: '暂时无法读取公开作业。请检查网络后重试。'
-        })
-      }
+      fail: () => this.fail()
+    })
+  },
+  fail() {
+    this.setData({
+      files: [],
+      shown: [],
+      tabs: subjectTabs([], this.data.subject),
+      status: '暂时无法读取公开作业。请检查网络后重试。',
+      failed: true
     })
   },
   onKeyword(e) {
     this.setData({ keyword: e.detail.value })
     this.apply()
   },
+  onDate(e) {
+    this.setData({ dateIndex: Number(e.detail.value) })
+    this.apply()
+  },
   pick(e) {
     this.setData({ subject: e.currentTarget.dataset.subject })
     this.apply()
   },
+  clearFilters() {
+    this.setData({ subject: '全部', keyword: '', dateIndex: 0 })
+    this.apply()
+  },
   apply() {
-    const keyword = (this.data.keyword || '').trim().toLowerCase()
-    const subject = this.data.subject
-    const shown = this.data.files.filter(file => {
-      const subjectOk = subject === '全部' || file.subject === subject
-      const nameOk = !keyword || String(file.name).toLowerCase().includes(keyword)
-      return subjectOk && nameOk
-    }).map(file => ({
-      ...file,
-      day: dayOf(file),
-      sizeLabel: file.size > 1024 * 1024 ? (file.size / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(file.size / 1024)) + ' KB'
-    }))
-    this.setData({ shown })
+    const date = this.data.dateIndex > 0 ? this.data.dates[this.data.dateIndex] : ''
+    const shown = filterFiles(this.data.files, this.data.subject, this.data.keyword, date).map(file => {
+      const kind = kindOf(file.name)
+      return {
+        ...file,
+        day: dayOf(file),
+        sizeLabel: sizeLabel(file.size),
+        kind,
+        action: actionLabel(kind)
+      }
+    })
+    this.setData({
+      shown,
+      tabs: subjectTabs(this.data.files, this.data.subject)
+    })
   },
   openFile(e) {
     const file = this.data.shown[e.currentTarget.dataset.index]
-    const base = getApp().globalData.homeworkBase
+    if (!file) return
+    if (file.kind === 'audio') {
+      wx.showToast({ title: '请打开手机静音键', icon: 'none' })
+      this.playAudio(file)
+      return
+    }
+    const url = fileUrl(getApp().globalData.homeworkBase, file)
+    if (file.kind === 'html') {
+      copyPublicUrl(url)
+      return
+    }
     wx.showLoading({ title: '打开中' })
     wx.downloadFile({
-      url: fileUrl(base, file),
+      url,
       success: res => {
+        if (res.statusCode !== 200) {
+          wx.showToast({ title: '下载失败', icon: 'none' })
+          return
+        }
         wx.openDocument({
           filePath: res.tempFilePath,
+          fileType: extOf(file.name),
           showMenu: true,
           fail: () => wx.showToast({ title: '这个文件暂时打不开', icon: 'none' })
         })
@@ -83,5 +162,94 @@ Page({
       fail: () => wx.showToast({ title: '下载失败', icon: 'none' }),
       complete: () => wx.hideLoading()
     })
+  },
+  toggleAudio() {
+    if (!this.audio || !this.data.playing) return
+    if (this.data.paused) {
+      this.enableSpeaker(() => {
+        if (!this.audio) return
+        this.audio.play()
+        this.setData({ paused: false })
+      })
+    } else {
+      this.audio.pause()
+      this.setData({ paused: true })
+    }
+  },
+  localAudioPath(file) {
+    return wx.env.USER_DATA_PATH + '/homework-audio.' + (extOf(file.name) || 'mp3')
+  },
+  ensureAudio() {
+    if (this.audio) return this.audio
+    const audio = wx.createInnerAudioContext({ useWebAudioImplement: false })
+    audio.volume = 1
+    audio.onPlay(() => {
+      wx.hideLoading()
+      if (this.pendingFile) this.setData({ playing: this.pendingFile, paused: false })
+    })
+    audio.onEnded(() => this.setData({ playing: '', paused: false }))
+    audio.onError(() => {
+      const fallback = this.audioFallback
+      this.audioFallback = null
+      if (typeof fallback === 'function') {
+        fallback()
+        return
+      }
+      wx.hideLoading()
+      wx.showToast({ title: '听力播放失败', icon: 'none' })
+      this.stopAudio()
+    })
+    this.audio = audio
+    return audio
+  },
+  startPlayer(src, file, fallback) {
+    this.enableSpeaker(() => {
+      const audio = this.ensureAudio()
+      this.pendingFile = file.name
+      this.audioFallback = fallback || null
+      audio.stop()
+      audio.src = src
+      audio.play()
+    })
+  },
+  playAudio(file) {
+    if (this.data.playing === file.name && this.audio) {
+      this.toggleAudio()
+      return
+    }
+    this.stopAudio()
+    const url = fileUrl(getApp().globalData.homeworkBase, file)
+    wx.showLoading({ title: '加载听力' })
+    this.enableSpeaker(() => {
+      wx.downloadFile({
+        url,
+        timeout: 60000,
+        success: res => {
+          if (res.statusCode !== 200) {
+            wx.hideLoading()
+            wx.showToast({ title: '听力下载失败', icon: 'none' })
+            return
+          }
+          const dest = this.localAudioPath(file)
+          wx.getFileSystemManager().copyFile({
+            srcPath: res.tempFilePath,
+            destPath: dest,
+            success: () => this.startPlayer(dest, file, () => this.startPlayer(url, file)),
+            fail: () => this.startPlayer(url, file, () => this.startPlayer(res.tempFilePath, file))
+          })
+        },
+        fail: () => {
+          wx.hideLoading()
+          wx.showToast({ title: '听力下载失败', icon: 'none' })
+        }
+      })
+    })
+  },
+  stopAudio() {
+    this.audioFallback = null
+    this.pendingFile = ''
+    if (this.audio) this.audio.stop()
+    wx.hideLoading()
+    if (this.data.playing) this.setData({ playing: '', paused: false })
   }
 })

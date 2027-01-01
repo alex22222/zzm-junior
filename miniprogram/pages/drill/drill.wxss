@@ -2,3 +2,4 @@
 .solution { margin-top: 16rpx; background: #f7faf8; border-radius: 16rpx; padding: 20rpx; }
 .answer { font-weight: 800; margin-bottom: 10rpx; }
 .step { color: #3d4c56; margin-top: 8rpx; }
+.more { display: block; margin-top: 16rpx; }
