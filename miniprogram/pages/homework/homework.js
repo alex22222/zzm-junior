@@ -60,6 +60,8 @@ Page({
     if (this.audio && this.data.playing && !this.data.paused) {
       this.audio.pause()
       this.setData({ paused: true })
+    } else if (!this.data.playing) {
+      this.stopAudio()
     }
   },
   load() {
@@ -184,11 +186,18 @@ Page({
     const audio = wx.createInnerAudioContext({ useWebAudioImplement: false })
     audio.volume = 1
     audio.onPlay(() => {
+      if (this.pendingRequest !== this.audioRequestId) return
       wx.hideLoading()
       if (this.pendingFile) this.setData({ playing: this.pendingFile, paused: false })
     })
-    audio.onEnded(() => this.setData({ playing: '', paused: false }))
+    audio.onEnded(() => {
+      if (this.pendingRequest !== this.audioRequestId) return
+      this.pendingFile = ''
+      this.pendingRequest = 0
+      this.setData({ playing: '', paused: false })
+    })
     audio.onError(() => {
+      if (this.pendingRequest !== this.audioRequestId) return
       const fallback = this.audioFallback
       this.audioFallback = null
       if (typeof fallback === 'function') {
@@ -202,12 +211,17 @@ Page({
     this.audio = audio
     return audio
   },
-  startPlayer(src, file, fallback) {
+  startPlayer(src, file, fallback, requestId) {
+    if (requestId !== this.audioRequestId) return
     this.enableSpeaker(() => {
+      if (requestId !== this.audioRequestId) return
       const audio = this.ensureAudio()
-      this.pendingFile = file.name
-      this.audioFallback = fallback || null
+      this.pendingRequest = 0
       audio.stop()
+      if (requestId !== this.audioRequestId) return
+      this.pendingFile = file.name
+      this.pendingRequest = requestId
+      this.audioFallback = fallback || null
       audio.src = src
       audio.play()
     })
@@ -218,13 +232,16 @@ Page({
       return
     }
     this.stopAudio()
+    const requestId = this.audioRequestId
     const url = fileUrl(getApp().globalData.homeworkBase, file)
     wx.showLoading({ title: '加载听力' })
     this.enableSpeaker(() => {
+      if (requestId !== this.audioRequestId) return
       wx.downloadFile({
         url,
         timeout: 60000,
         success: res => {
+          if (requestId !== this.audioRequestId) return
           if (res.statusCode !== 200) {
             wx.hideLoading()
             wx.showToast({ title: '听力下载失败', icon: 'none' })
@@ -234,11 +251,12 @@ Page({
           wx.getFileSystemManager().copyFile({
             srcPath: res.tempFilePath,
             destPath: dest,
-            success: () => this.startPlayer(dest, file, () => this.startPlayer(url, file)),
-            fail: () => this.startPlayer(url, file, () => this.startPlayer(res.tempFilePath, file))
+            success: () => this.startPlayer(dest, file, () => this.startPlayer(url, file, null, requestId), requestId),
+            fail: () => this.startPlayer(url, file, () => this.startPlayer(res.tempFilePath, file, null, requestId), requestId)
           })
         },
         fail: () => {
+          if (requestId !== this.audioRequestId) return
           wx.hideLoading()
           wx.showToast({ title: '听力下载失败', icon: 'none' })
         }
@@ -246,10 +264,12 @@ Page({
     })
   },
   stopAudio() {
+    this.audioRequestId = (this.audioRequestId || 0) + 1
     this.audioFallback = null
     this.pendingFile = ''
+    this.pendingRequest = 0
     if (this.audio) this.audio.stop()
     wx.hideLoading()
-    if (this.data.playing) this.setData({ playing: '', paused: false })
+    if (this.data.playing || this.data.paused) this.setData({ playing: '', paused: false })
   }
 })

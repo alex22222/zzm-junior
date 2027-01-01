@@ -2,6 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const vm = require('node:vm')
 
 const root = path.join(__dirname, '..')
 const homework = require(path.join(root, 'miniprogram', 'utils', 'homework.js'))
@@ -66,3 +67,70 @@ test('小程序卷面包都带整卷索引', () => {
     assert.match(js, /openDirectory/)
   }
 })
+
+function audioPage() {
+  let definition
+  const requests = []
+  const players = []
+  const wx = {
+    env: { USER_DATA_PATH: '/tmp' },
+    setInnerAudioOption(options) { options.complete() },
+    showToast() {},
+    showLoading() {},
+    hideLoading() {},
+    downloadFile(options) { requests.push(options) },
+    getFileSystemManager() {
+      return { copyFile(options) { options.success() } }
+    },
+    createInnerAudioContext() {
+      const callbacks = {}
+      const player = {
+        callbacks,
+        playCount: 0,
+        onPlay(fn) { callbacks.play = fn },
+        onEnded(fn) { callbacks.ended = fn },
+        onError(fn) { callbacks.error = fn },
+        play() { this.playCount++; callbacks.play() },
+        stop() {},
+        destroy() {}
+      }
+      players.push(player)
+      return player
+    }
+  }
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'miniprogram', 'pages', 'homework', 'homework.js'), 'utf8'), {
+    wx,
+    require(id) { return id === '../../utils/homework' ? homework : require(id) },
+    Page(value) { definition = value },
+    getApp() { return { globalData: { homeworkBase: 'https://learn.spaceflag.site/homework', homeworkSubject: '' } } }
+  })
+  const page = {
+    ...definition,
+    data: JSON.parse(JSON.stringify(definition.data)),
+    setData(update) { Object.assign(this.data, update) }
+  }
+  return { page, requests, players }
+}
+
+const audioA = { name: 'A.mp3', subject: '英语', kind: 'audio' }
+const audioB = { name: 'B.mp3', subject: '英语', kind: 'audio' }
+
+test('较慢的旧听力下载不会覆盖最后选择的听力', () => {
+  const { page, requests } = audioPage()
+  page.playAudio(audioA)
+  page.playAudio(audioB)
+  requests[1].success({ statusCode: 200, tempFilePath: '/tmp/b' })
+  requests[0].success({ statusCode: 200, tempFilePath: '/tmp/a' })
+  assert.equal(page.data.playing, 'B.mp3')
+})
+
+for (const lifecycle of ['onHide', 'onUnload']) {
+  test('加载听力时 ' + lifecycle + ' 不会在回调后恢复播放', () => {
+    const { page, requests, players } = audioPage()
+    page.playAudio(audioA)
+    page[lifecycle]()
+    requests[0].success({ statusCode: 200, tempFilePath: '/tmp/a' })
+    assert.equal(page.data.playing, '')
+    assert.equal(players.length, 0)
+  })
+}
