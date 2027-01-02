@@ -4,10 +4,10 @@ import json
 from pathlib import Path
 
 if __package__:
-    from .homework_publish import PRIVATE_CONFIG, PRIVATE_MARKERS, classify_public_file
+    from .homework_publish import PRIVATE_CONFIG, classify_public_file
     from .homework_state import ContentRegistry, StateStore, SyncLock, SyncRoot
 else:
-    from homework_publish import PRIVATE_CONFIG, PRIVATE_MARKERS, classify_public_file
+    from homework_publish import PRIVATE_CONFIG, classify_public_file
     from homework_state import ContentRegistry, StateStore, SyncLock, SyncRoot
 
 
@@ -65,7 +65,7 @@ def _markers(path: Path) -> set[str]:
             return {item.strip() for item in value}
     except (OSError, ValueError):
         pass
-    return set(PRIVATE_MARKERS)
+    return set()
 
 
 def main() -> int:
