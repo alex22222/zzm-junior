@@ -205,7 +205,7 @@ Page({
     const base = getApp().globalData.homeworkBase
     this.setData({ status: '正在读取作业…', failed: false })
     wx.request({
-      url: base + '/files.json',
+      url: base.endsWith('/homework') ? base + '/files.json' : base + '/api/homework/manifest',
       timeout: 12000,
       success: res => {
         if (res.statusCode !== 200 || !res.data || !Array.isArray(res.data.files)) {

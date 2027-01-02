@@ -17,7 +17,7 @@ App({
     wx.switchTab({ url: '/pages/homework/homework' })
   },
   globalData: {
-    homeworkBase: 'https://learn.spaceflag.site/homework',
+    homeworkBase: 'https://learn.spaceflag.site',
     homeworkSubject: ''
   }
 })

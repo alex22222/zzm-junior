@@ -33,18 +33,25 @@ def build_zip() -> Path:
     ZIP_PATH.parent.mkdir(parents=True, exist_ok=True)
     if ZIP_PATH.exists():
         ZIP_PATH.unlink()
-    files = docs_files()
+    files = [(path, path.relative_to(DOCS).as_posix()) for path in docs_files()]
+    functions = ROOT / "cloud-functions"
+    files.extend((path, path.relative_to(ROOT).as_posix()) for path in functions.rglob("*") if path.is_file())
+    for name in ("package.json", "package-lock.json"):
+        path = ROOT / name
+        if not path.is_file():
+            raise SystemExit(f"{name} is missing")
+        files.append((path, name))
     with zipfile.ZipFile(ZIP_PATH, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        for path in files:
-            archive.write(path, path.relative_to(DOCS).as_posix())
+        for path, name in files:
+            archive.write(path, name)
     with zipfile.ZipFile(ZIP_PATH) as archive:
         names = archive.namelist()
-        if "index.html" not in names:
-            raise SystemExit("zip root is missing index.html")
-        expected = {path.relative_to(DOCS).as_posix() for path in files}
+        if "index.html" not in names or "cloud-functions/api/homework/manifest.js" not in names:
+            raise SystemExit("zip is missing the site or manifest function")
+        expected = {name for _, name in files}
         actual = {name for name in names if not name.endswith("/")}
         if expected != actual:
-            raise SystemExit("zip contents do not match docs/")
+            raise SystemExit("zip contents do not match the reviewed release files")
     return ZIP_PATH
 
 
