@@ -5,12 +5,12 @@
     <view class="name">操作步骤</view>
     <view class="step">1. 在电脑钉钉「2026级2班」手动下载要补传的文件。</view>
     <view class="step">2. 在运行本机作业预览的电脑浏览器中打开“每日作业”，滚动到“人工补传”。</view>
-    <view class="step">3. 选择文件和科目，输入专用 CloudBase 操作者账号和密码，再提交。</view>
-    <view class="step">4. 分别核对待检、拒绝、已存在、上传核验和清单发布状态；提交结束后会自动退出操作者会话。</view>
+    <view class="step">3. 选择文件和科目，输入由本机管理员提供的短期会话，再提交。</view>
+    <view class="step">4. 分别核对待检、拒绝、已存在、上传核验和清单发布状态；待发布不代表已经公开。</view>
   </view>
   <view class="panel notice">
     <view class="name">隐私与授权</view>
-    <view class="caption">图片、视频、姓名或无法校验的文件只留在本机隔离区。操作者必须在 CloudBase 白名单内，密码和会话不进入公开页面存储或日志。</view>
+    <view class="caption">图片、视频、姓名或无法校验的文件只留在本机隔离区。会话短期有效，可退出或到期，不能作为公开写入凭据。</view>
     <view class="caption">本页不提供手机本机地址，也不申请新的文件或账号权限。</view>
   </view>
   <button class="back" bindtap="back">返回每日作业</button>

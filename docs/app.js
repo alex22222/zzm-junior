@@ -87,8 +87,6 @@ function item(subject, t, i, practice = false) {
 }
 
 const localPreview = location.origin === 'http://127.0.0.1:18762'
-const homeworkBase = 'https://learn.spaceflag.site'
-const cloudbaseEnvironment = 'new-eel-d6g0v34v0367c5227'
 const homeworkSubjects = [['chinese','语文'], ['math','数学'], ['english','英语'], ['other','未分类']]
 const visibleSubjects = subjects.filter(subject => subject.ready)
 
@@ -112,8 +110,7 @@ function icon(name) {
 async function archiveRequest(name, options) {
   if (!localPreview) {
     if (name !== 'files') throw new Error('公开页面不能同步')
-    const url = homeworkBase ? homeworkBase + '/api/homework/manifest' : './homework/files.json'
-    const res = await fetch(url, {cache:'no-store', redirect:'error', credentials:'omit'})
+    const res = await fetch('./homework/files.json')
     if (!res.ok) throw new Error('作业清单暂时无法读取')
     return res.json()
   }
@@ -124,7 +121,6 @@ async function archiveRequest(name, options) {
 
 function homeworkHref(file) {
   if (localPreview) return './download/' + [file.subject, file.name].map(encodeURIComponent).join('/')
-  if (homeworkBase && file.url) return file.url
   return './homework/files/' + [file.subject, file.name].map(encodeURIComponent).join('/')
 }
 
@@ -474,14 +470,13 @@ function manualUploadPanel() {
           <option value="语文">语文</option><option value="数学" selected>数学</option>
           <option value="英语">英语</option><option value="未分类">未分类</option>
         </select></div>
-      <div class="upload-field"><label for="operator-username">专用操作者账号</label>
-        <input id="operator-username" name="username" type="text" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" required></div>
-      <div class="upload-field"><label for="operator-password">操作者密码</label>
-        <input id="operator-password" name="password" type="password" autocomplete="current-password" enterkeyhint="done" required></div>
-      <button class="button" type="submit">登录并提交补传</button>
+      <div class="upload-field"><label for="operator-session">本机短期会话</label>
+        <input id="operator-session" name="session" type="password" autocomplete="current-password" required></div>
+      <button class="button" type="submit">提交补传</button>
+      <button class="manual-logout" type="button">退出补传会话</button>
     </form>
     <p class="caption" role="status" aria-live="polite"></p>
-    <small>账号只用于本次 CloudBase 操作者验证；提交结束后自动退出，不在浏览器保存会话。</small>
+    <small>当前正式发布保护尚未接通；显示“待发布”不代表已经公开。</small>
   </section>`
 }
 
@@ -489,36 +484,21 @@ function bindManualUpload() {
   const form = main.querySelector('#manual-upload-form')
   if (!form) return
   const status = main.querySelector('.manual-upload [role=status]')
-  const authOrigin = `https://${cloudbaseEnvironment}.api.tcloudbasegateway.com`
   form.addEventListener('submit', async event => {
     event.preventDefault()
     const input = form.elements.file
     if (!input.files.length) return
     const button = form.querySelector('button[type=submit]')
     button.disabled = true
-    let operatorToken = null
+    status.textContent = '正在本机收件并检查…'
     try {
-      status.textContent = '正在验证专用操作者…'
-      const loginResponse = await fetch(authOrigin + '/auth/v1/signin', {
-        method:'POST', redirect:'error', credentials:'omit',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({username:form.elements.username.value, password:form.elements.password.value})
-      })
-      form.elements.password.value = ''
-      const login = await loginResponse.json()
-      if (!loginResponse.ok || typeof login.access_token !== 'string' || !login.access_token) {
-        status.textContent = '操作者登录失败，请核对专用账号。'
-        return
-      }
-      operatorToken = login.access_token
-      status.textContent = '正在本机收件、检查并发布…'
       const file = input.files[0]
       const response = await fetch(form.action, {method:'POST', body:file, redirect:'error', credentials:'omit', headers:{
-        'Content-Type':'application/octet-stream', 'X-Homework':'sync', 'X-Homework-Session':operatorToken,
+        'Content-Type':'application/octet-stream', 'X-Homework':'sync', 'X-Homework-Session':form.elements.session.value,
         'X-File-Name':encodeURIComponent(file.name), 'X-File-Subject':encodeURIComponent(form.elements.subject.value)
       }})
       if (response.status === 403) {
-        status.textContent = '该账号不在补传操作者白名单或会话已失效。'
+        status.textContent = '本机会话无效或已过期，请向本机管理员获取新会话。'
         return
       }
       const result = await response.json()
@@ -535,23 +515,22 @@ function bindManualUpload() {
         status.textContent = messages[result.status] || '提交结果未确认，未公开。'
       }
     } catch {
-      status.textContent = '登录或提交未完成，未公开。请检查网络与本机作业预览服务。'
+      status.textContent = '提交未完成，未公开。请检查本机作业预览服务。'
     } finally {
-      form.elements.password.value = ''
-      if (operatorToken) {
-        try {
-          const logout = await fetch(authOrigin + '/auth/v1/user/signout', {
-            method:'POST', redirect:'error', credentials:'omit',
-            headers:{Authorization:'Bearer ' + operatorToken}
-          })
-          if (logout.status !== 200) status.textContent += ' 云端退出未确认。'
-        } catch {
-          status.textContent += ' 云端退出未确认。'
-        }
-      }
       button.disabled = false
     }
   })
+  main.querySelector('.manual-logout').onclick = async () => {
+    try {
+      const response = await fetch('/zzm-junior/api/manual-upload-logout', {method:'POST', redirect:'error', credentials:'omit',
+        headers:{'X-Homework-Session':form.elements.session.value}})
+      if (response.status !== 200) throw new Error('logout failed')
+      form.elements.session.value = ''
+      status.textContent = '已退出本机补传会话。'
+    } catch {
+      status.textContent = '退出结果未确认，请关闭本机预览服务以结束会话。'
+    }
+  }
 }
 
 function homeworkView(id) {
