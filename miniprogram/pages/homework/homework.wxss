@@ -3,7 +3,7 @@
 .photos { display: flex; flex-wrap: wrap; gap: 16rpx; margin-top: 20rpx; }
 .photo { width: calc(50% - 8rpx); }
 .photo image { width: 100%; height: 220rpx; border-radius: 16rpx; background: #eef1f3; }
-.photo-name { margin-top: 8rpx; font-size: 24rpx; color: #5b6b76; }
+.photo-name { margin-top: 8rpx; font-size: 24rpx; color: #5b6b76; word-break: break-all; }
 .latest-files { margin-top: 8rpx; }
 .latest-files .file { display: flex; align-items: center; gap: 16rpx; padding: 20rpx 0; border-top: 1px solid #e8ede8; }
 .latest-files .grow { flex: 1; min-width: 0; }
@@ -15,8 +15,11 @@
 .chip.on { background: #ffe1d6; color: #9a3412; border-color: #ffc7b3; font-weight: 700; }
 .file { display: flex; gap: 16rpx; padding: 20rpx 0; border-bottom: 1rpx solid #eef2f0; }
 .file:last-child { border-bottom: 0; }
-.grow { flex: 1; }
-.name { font-weight: 700; }
+.grow { flex: 1; min-width: 0; }
+.name { font-weight: 700; word-break: break-all; }
+.file-actions { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 10rpx; }
+.file-actions button { width: auto; margin: 0; padding: 0 18rpx; font-size: 24rpx; font-weight: 700; line-height: 64rpx; color: var(--green); background: var(--mint); border-radius: 16rpx; }
+.file-actions button::after { border: 0; }
 .retry { margin-top: 20rpx; }
 .hint { margin-top: 16rpx; color: #8a5a12; background: #fff6e4; border-radius: 16rpx; padding: 16rpx 18rpx; line-height: 1.5; }
 .player { margin-top: 20rpx; }

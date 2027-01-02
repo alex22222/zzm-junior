@@ -87,6 +87,9 @@ def deploy(zip_path: Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description="把 docs/ 打包并部署到 EdgeOne")
     parser.parse_args()
+    check = subprocess.run([sys.executable, str(ROOT / "tools" / "assert_release_source.py")])
+    if check.returncode != 0:
+        return check.returncode or 1
     zip_path = build_zip()
     print(f"packed {zip_path} ({zip_path.stat().st_size} bytes)")
     payload = deploy(zip_path)

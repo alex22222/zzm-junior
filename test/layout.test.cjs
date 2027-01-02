@@ -12,6 +12,14 @@ const sharedData = ['papers.js', 'practice.js', 'workbook.js', 'subjects.js']
 const sharedAssets = ['mark.svg', 'student.pdf', 'parent.pdf']
 const publish = ['.nojekyll', 'app.js', 'homework', 'index.html', 'mark.svg', 'pages', 'papers.js', 'parent.pdf', 'practice.js', 'student.pdf', 'style.css', 'subjects.js', 'workbook.js']
 
+test('生产部署只接受主目录 main，并拒绝隔离工作区', () => {
+  const script = fs.readFileSync(path.join(root, 'tools', 'assert_release_source.py'), 'utf8')
+  const deploy = fs.readFileSync(path.join(root, 'tools', 'deploy_edgeone.py'), 'utf8')
+  assert.match(script, /\/Users\/henry\/projects\/zzm-junior/)
+  assert.match(script, /origin\/main/)
+  assert.match(deploy, /assert_release_source\.py/)
+})
+
 test('仓库按共用内容、PC 版和小程序分开', () => {
   for (const name of ['shared', 'pc', 'miniprogram', 'docs', 'tools', 'test']) {
     assert.ok(fs.statSync(path.join(root, name)).isDirectory(), name)

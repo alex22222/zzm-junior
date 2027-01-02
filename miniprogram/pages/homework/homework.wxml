@@ -1,3 +1,10 @@
+<template name="fileActions">
+  <view class="file-actions">
+    <button data-list="{{list}}" data-index="{{index}}" catchtap="shareFile">转发微信</button>
+    <button data-list="{{list}}" data-index="{{index}}" catchtap="printFile">打印</button>
+  </view>
+</template>
+
 <view class="page">
   <view class="h1">每日作业</view>
   <view class="lead">{{status}}</view>
@@ -17,6 +24,7 @@
       >
         <image src="{{item.url}}" mode="aspectFill" />
         <view class="photo-name">{{item.name}}</view>
+        <template is="fileActions" data="{{list: 'latestPhotos', index: index}}" />
       </view>
     </view>
     <view class="latest-files" wx:if="{{latestFiles.length}}">
@@ -24,6 +32,7 @@
         <view class="grow">
           <view class="name">{{item.name}}</view>
           <view class="caption">{{item.subject}} · {{item.day}} · {{item.sizeLabel}}</view>
+          <template is="fileActions" data="{{list: 'latestFiles', index: index}}" />
         </view>
         <view class="link">{{item.action}}</view>
       </view>
@@ -62,6 +71,7 @@
       <view class="grow">
         <view class="name">{{item.name}}</view>
         <view class="caption">{{item.subject}} · {{item.day}} · {{item.sizeLabel}}</view>
+        <template is="fileActions" data="{{list: 'shown', index: index}}" />
       </view>
       <view class="link">{{item.action}}</view>
     </view>

@@ -39,6 +39,7 @@ test('作业科目独立于测验，旧数学链接保持原义', () => {
   assert.match(pcApp, /\$\{subject\.name\}回看/)
   assert.match(vm.runInContext('fileRow.toString()', context), /homeworkActions/)
   assert.match(vm.runInContext('renderLatestHomework.toString()', context), /homeworkActions/)
+  assert.match(vm.runInContext('homeworkActions.toString()', context), /转发微信/)
   assert.match(vm.runInContext('homeworkActions.toString()', context), /打印/)
   assert.doesNotMatch(vm.runInContext('homeworkActions.toString()', context), /下载|查看|打开/)
 })
@@ -57,6 +58,53 @@ test('作业页优先当天作业，没有当天文件时改用最近一天', ()
   assert.equal(latest.day, '2027-01-01')
   assert.equal(vm.runInContext("isHomeworkImage(files[1])", context), true)
   assert.equal(vm.runInContext("isHomeworkImage(files[0])", context), false)
+})
+
+test('系统分享只传当前链接，取消不复制，不支持时按复制结果提示', async () => {
+  const actions = []
+  context.location.href = 'https://example.org/zzm-junior/#homework'
+  context.URL = URL
+  context.file = { name: 'A + &#1.MP3', subject: '英语' }
+  const url = 'https://example.org/zzm-junior/homework/files/' + encodeURIComponent('英语') + '/' + encodeURIComponent(context.file.name)
+  context.navigator = {
+    share: async data => actions.push(['share', data.title, data.url]),
+    clipboard: {writeText: async link => actions.push(['copy', link])}
+  }
+  context.window.alert = text => actions.push(['alert', text])
+  context.window.prompt = (text, value) => actions.push(['prompt', value])
+  const share = () => vm.runInContext('shareHomework(file)', context)
+  await share()
+  assert.deepEqual(actions.pop(), ['share', context.file.name, url])
+  context.navigator.share = async () => { throw new DOMException('取消', 'AbortError') }
+  await share()
+  assert.deepEqual(actions, [])
+  delete context.navigator.share
+  await share()
+  assert.deepEqual(actions.shift(), ['copy', url])
+  assert.match(actions.shift()[1], /已复制.*粘贴.*微信/)
+  context.navigator.clipboard.writeText = async () => { throw new Error('禁止复制') }
+  await share()
+  assert.deepEqual(actions, [['prompt', url]])
+})
+
+test('没有剪贴板接口时尝试复制，复制被拒时才交给用户手动选择', async () => {
+  const actions = []
+  context.location.href = 'https://example.org/zzm-junior/#homework'
+  context.URL = URL
+  context.file = { name: 'A.pdf', subject: '数学' }
+  context.navigator = {}
+  context.window.alert = text => actions.push(text)
+  context.window.prompt = () => actions.push('手动复制')
+  const input = {select() { actions.push(this.value) }, remove() {}}
+  context.document.createElement = () => input
+  context.document.body.append = () => {}
+  context.document.execCommand = command => command === 'copy'
+  await vm.runInContext('shareHomework(file)', context)
+  assert.equal(decodeURIComponent(actions[0]), 'https://example.org/zzm-junior/homework/files/数学/A.pdf')
+  assert.match(actions[1], /已复制.*微信/)
+  context.document.execCommand = () => false
+  await vm.runInContext('shareHomework(file)', context)
+  assert.equal(actions.at(-1), '手动复制')
 })
 
 test('打印听力仅包含这一条的名称、科目和日期，结束后恢复页面', async () => {

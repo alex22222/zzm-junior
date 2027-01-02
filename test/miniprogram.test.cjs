@@ -38,6 +38,13 @@ test('小程序绑定已注册的 A 空间打卡 AppID，作业走备案域名',
   assert.match(aboutWxml, /我的DTC/)
   assert.equal(homeJson.navigationBarTitleText, '我的DTC')
   assert.match(homeworkWxml, /请打开手机侧面的静音键/)
+  for (const action of ['shareFile', 'printFile']) {
+    assert.match(homeworkWxml, new RegExp('<button[^>]*catchtap="' + action + '"'))
+  }
+  for (const list of ['latestFiles', 'latestPhotos', 'shown']) {
+    assert.match(homeworkWxml, new RegExp('fileActions.*' + list))
+  }
+  assert.match(homeworkWxml, /转发微信/)
   assert.match(homeworkJs, /请打开手机静音键/)
   assert.match(app, /obeyMuteSwitch:\s*false/)
   assert.match(app, /speakerOn:\s*true/)
@@ -140,11 +147,94 @@ function audioPage() {
     data: JSON.parse(JSON.stringify(definition.data)),
     setData(update) { Object.assign(this.data, update) }
   }
-  return { page, requests, players }
+  return { page, requests, players, wx }
 }
 
 const audioA = { name: 'A.mp3', subject: '英语', kind: 'audio' }
 const audioB = { name: 'B.mp3', subject: '英语', kind: 'audio' }
+
+function homeworkPage() {
+  const result = audioPage()
+  const day = '2026-12-31T10:47:00+08:00'
+  const files = [
+    { name: 'A + B.pdf', subject: '数学', updated_at: day },
+    { name: '听力.MP3', subject: '英语', updated_at: day },
+    { name: '照片.JPG', subject: '语文', updated_at: day },
+    { name: '昨天.docx', subject: '数学', updated_at: '2026-12-30T10:47:00+08:00' }
+  ]
+  result.wx.request = options => options.success({ statusCode: 200, data: { files, published_at: day } })
+  result.page.load()
+  result.page.onKeyword({ detail: { value: '昨天' } })
+  return result
+}
+
+const tap = (list, index) => ({ currentTarget: { dataset: { list, index } } })
+
+test('转发按点击的列表和行下载文件，不打开文档或播放，失败不转发', () => {
+  const { page, wx, requests, players } = homeworkPage()
+  const shared = []
+  wx.shareFileMessage = options => shared.push([options.fileName, options.filePath])
+  wx.showShareImageMenu = options => shared.push(['图片', options.path])
+  assert.equal(requests.length, 0)
+  page.shareFile(tap('latestFiles', 0))
+  page.shareFile(tap('latestFiles', 1))
+  page.shareFile(tap('latestPhotos', 0))
+  page.shareFile(tap('shown', 0))
+  page.shareFile(tap('shown', 0))
+  assert.equal(shared.length, 0)
+  for (const [index, file] of page.data.files.entries()) {
+    assert.equal(requests[index].url, homework.fileUrl('https://learn.spaceflag.site/homework', file))
+    requests[index].success({ statusCode: 200, tempFilePath: '/tmp/' + index })
+  }
+  requests[4].success({ statusCode: 404 })
+  assert.deepEqual(shared, [['A + B.pdf', '/tmp/0'], ['听力.MP3', '/tmp/1'], ['图片', '/tmp/2'], ['昨天.docx', '/tmp/3']])
+  assert.equal(players.length, 0)
+})
+
+test('打印只打开所选文档的微信菜单，听力与照片生成单页 PDF', () => {
+  const { page, wx, requests, players } = homeworkPage()
+  const opened = []
+  const text = []
+  const images = []
+  wx.openDocument = options => opened.push([options.fileType, options.filePath, options.showMenu])
+  wx.createOffscreenCanvas = ({ width, height }) => ({
+    width, height,
+    createImage() { return { width: 800, height: 600, set src(path) { images.push(path); this.onload() } } },
+    getContext() {
+      return {
+        fillRect() {}, drawImage() {},
+        fillText(line) { text.push(line) },
+        measureText(line) { return { width: line.length * 30 } },
+        getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4) } }
+      }
+    }
+  })
+  wx.getFileSystemManager = () => ({
+    writeFile({ filePath, data, success }) {
+      const pdf = Buffer.from(data).toString('latin1')
+      assert.match(pdf.slice(0, 200), /^%PDF-[\s\S]*\/Count 1\b/)
+      const [, offset] = pdf.slice(-60).match(/startxref\n(\d+)\n%%EOF/)
+      assert.equal(pdf.slice(+offset, +offset + 4), 'xref')
+      success()
+    }
+  })
+  page.printFile(tap('shown', 0))
+  requests[0].success({ statusCode: 200, tempFilePath: '/tmp/昨天' })
+  page.printFile(tap('latestFiles', 1))
+  assert.equal(requests.length, 1)
+  assert.equal(players.length, 0)
+  assert.deepEqual(text, ['听力.MP3', '英语', '2026-12-31'])
+  page.printFile(tap('latestPhotos', 0))
+  requests[1].success({ statusCode: 200, tempFilePath: '/tmp/照片' })
+  assert.deepEqual(images, ['/tmp/照片'])
+  assert.equal(opened.length, 3)
+  assert.deepEqual(opened[0], ['docx', '/tmp/昨天', true])
+  for (const [type, path, menu] of opened.slice(1)) {
+    assert.equal(type, 'pdf')
+    assert.match(path, /\.pdf$/)
+    assert.equal(menu, true)
+  }
+})
 
 test('较慢的旧听力下载不会覆盖最后选择的听力', () => {
   const { page, requests } = audioPage()

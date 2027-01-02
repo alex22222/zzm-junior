@@ -226,6 +226,39 @@ function isHomeworkImage(file) {
   return /\.(jpe?g|png|gif|webp|bmp)$/i.test(file?.name || '')
 }
 
+async function shareHomework(file) {
+  const url = new URL(homeworkHref(file), location.href).href
+  const data = {title: file.name, url}
+  try {
+    if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+      await navigator.share(data)
+      return
+    }
+  } catch (error) {
+    if (error.name === 'AbortError') return
+  }
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url)
+    } else {
+      const input = document.createElement('textarea')
+      input.value = url
+      input.readOnly = true
+      document.body.append(input)
+      try {
+        input.select()
+        if (!document.execCommand('copy')) throw new Error('复制失败')
+      } finally {
+        input.remove()
+      }
+    }
+  } catch {
+    window.prompt('请复制此链接，粘贴到微信', url)
+    return
+  }
+  window.alert('这条作业的链接已复制，可粘贴到微信。')
+}
+
 async function printHomework(file) {
   const url = homeworkHref(file)
   const image = isHomeworkImage(file)
@@ -320,12 +353,14 @@ async function printHomework(file) {
 function homeworkActions(file) {
   const actions = document.createElement('div')
   actions.className = 'homework-actions'
-  const button = document.createElement('button')
-  button.type = 'button'
-  button.textContent = '打印'
-  button.setAttribute('aria-label', '打印 ' + file.name)
-  button.onclick = () => printHomework(file)
-  actions.append(button)
+  for (const [label, action] of [['转发微信', shareHomework], ['打印', printHomework]]) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = label
+    button.setAttribute('aria-label', label + ' ' + file.name)
+    button.onclick = () => action(file)
+    actions.append(button)
+  }
   return actions
 }
 

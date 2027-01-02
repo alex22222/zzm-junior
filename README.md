@@ -20,6 +20,8 @@ node tools/sync.cjs
 
 同步会更新 PC 源码、`docs/` 发布副本，以及小程序的数据模块和 JPEG 图片。每日作业由 `python3 tools/publish_homework.py` 发布到 `docs/homework/`。钉钉同步结束后会执行 `python3 tools/publish_homework.py --push --deploy`：GitHub Pages 继续保留一份，同时把 `docs/` 部署到 EdgeOne，公开地址是 https://learn.spaceflag.site/ 。已有的同名文件会跳过。含学生姓名的材料不会发布。作业原件不进入小程序包。
 
+生产部署只从 `/Users/henry/projects/zzm-junior` 的 `main` 执行，并先跑 `python3 tools/assert_release_source.py`。隔离工作区可以改代码，但要先合进 `main` 并推送，再部署网站和上传小程序。
+
 ## PC 版
 
 双击 `pc/index.html`，或按 [`pc/README.md`](pc/README.md) 做本机预览。打开后默认进入每日作业，头部显示当天最新上传或最近一次的作业。数学可从导航进入回看和专题，点一条记录即可对照题纸、答题卡与卷面批注。练习答案默认收起。物理、化学暂未开放，先不展示。

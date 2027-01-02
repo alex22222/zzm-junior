@@ -25,6 +25,126 @@ function decorateFile(file, base) {
   }
 }
 
+function selectedFile(data, e) {
+  const { list, index } = e.currentTarget.dataset
+  return data[list][index]
+}
+
+function download(file, done) {
+  const fail = () => wx.showToast({ title: '下载失败', icon: 'none' })
+  wx.showLoading({ title: '下载中', mask: true })
+  wx.downloadFile({
+    url: file.url,
+    success: res => {
+      wx.hideLoading()
+      if (res.statusCode !== 200 || !res.tempFilePath) return fail()
+      done(res.tempFilePath)
+    },
+    fail: () => {
+      wx.hideLoading()
+      fail()
+    }
+  })
+}
+
+function openDocument(filePath, fileType) {
+  wx.openDocument({
+    filePath,
+    fileType,
+    showMenu: true,
+    fail: () => wx.showToast({ title: '这个文件暂时无法打印', icon: 'none' })
+  })
+}
+
+function pagePdf(ctx, width, height) {
+  const pixels = ctx.getImageData(0, 0, width, height).data
+  const length = width * height * 3
+  const draw = 'q 595 0 0 ' + height / 2 + ' 0 ' + (842 - height / 2) + ' cm /Photo Do Q'
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Count 1 /Kids [3 0 R] >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Photo 5 0 R >> >> /Contents 4 0 R >>',
+    '<< /Length ' + draw.length + ' >>\nstream\n' + draw + '\nendstream',
+    '<< /Type /XObject /Subtype /Image /Width ' + width + ' /Height ' + height +
+      ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ' + length + ' >>\nstream'
+  ]
+  let header = '%PDF-1.4\n'
+  let xref = 'xref\n0 6\n0000000000 65535 f \n'
+  objects.forEach((object, index) => {
+    xref += String(header.length).padStart(10, '0') + ' 00000 n \n'
+    header += (index + 1) + ' 0 obj\n' + object + (index === 4 ? '\n' : '\nendobj\n')
+  })
+  const end = '\nendstream\nendobj\n'
+  const trailer = end + xref + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + (header.length + length + end.length) + '\n%%EOF\n'
+  const bytes = new Uint8Array(header.length + length + trailer.length)
+  let offset = 0
+  for (const char of header) bytes[offset++] = char.charCodeAt(0)
+  for (let i = 0; i < pixels.length; i += 4) {
+    bytes[offset++] = pixels[i]
+    bytes[offset++] = pixels[i + 1]
+    bytes[offset++] = pixels[i + 2]
+  }
+  for (const char of trailer) bytes[offset++] = char.charCodeAt(0)
+  return bytes.buffer
+}
+
+function printPage(file, imagePath) {
+  const fail = () => {
+    wx.hideLoading()
+    wx.showToast({ title: '生成打印页失败', icon: 'none' })
+  }
+  wx.showLoading({ title: '生成打印页', mask: true })
+  if (!wx.createOffscreenCanvas) return fail()
+  const width = 1190
+  const height = 1684
+  const canvas = wx.createOffscreenCanvas({ type: '2d', width, height })
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, width, height)
+  function save(rows) {
+    const filePath = wx.env.USER_DATA_PATH + '/homework-print.pdf'
+    wx.getFileSystemManager().writeFile({
+      filePath,
+      data: pagePdf(ctx, width, rows),
+      success: () => {
+        wx.hideLoading()
+        openDocument(filePath, 'pdf')
+      },
+      fail
+    })
+  }
+  if (imagePath) {
+    const image = canvas.createImage()
+    image.onload = () => {
+      const scale = Math.min((width - 80) / image.width, (height - 80) / image.height)
+      const w = image.width * scale
+      const h = image.height * scale
+      ctx.drawImage(image, (width - w) / 2, (height - h) / 2, w, h)
+      save(height)
+    }
+    image.onerror = fail
+    image.src = imagePath
+    return
+  }
+  ctx.fillStyle = '#000'
+  ctx.font = '36px sans-serif'
+  let y = 130
+  for (const value of [file.name, file.subject, file.day]) {
+    let line = ''
+    for (const char of value) {
+      if (ctx.measureText(line + char).width > width - 160) {
+        ctx.fillText(line, 80, y)
+        y += 54
+        line = ''
+      }
+      line += char
+    }
+    ctx.fillText(line, 80, y)
+    y += 64
+  }
+  save(Math.min(y, height))
+}
+
 Page({
   data: {
     tabs: [{ id: '', name: '全部', count: 0 }],
@@ -166,6 +286,38 @@ Page({
     const file = this.data.shown[e.currentTarget.dataset.index]
     if (!file) return
     this.openHomeworkFile(file, this.data.shown)
+  },
+  shareFile(e) {
+    const file = selectedFile(this.data, e)
+    if (!file) return
+    const fail = error => {
+      if (!/cancel/i.test(error.errMsg || '')) wx.showToast({ title: '转发失败，请重试', icon: 'none' })
+    }
+    download(file, filePath => {
+      if (file.kind === 'image' && wx.showShareImageMenu) {
+        wx.showShareImageMenu({ path: filePath, fail })
+      } else if (wx.shareFileMessage) {
+        wx.shareFileMessage({ filePath, fileName: file.name, fail })
+      } else {
+        wx.showToast({ title: '当前微信版本不支持转发文件', icon: 'none' })
+      }
+    })
+  },
+  printFile(e) {
+    const file = selectedFile(this.data, e)
+    if (!file) return
+    if (file.kind === 'audio') return printPage(file)
+    if (file.kind === 'html') {
+      return wx.setClipboardData({
+        data: file.url,
+        success: () => wx.showToast({ title: '链接已复制，请在浏览器打开并打印', icon: 'none' }),
+        fail: () => wx.showToast({ title: '复制链接失败', icon: 'none' })
+      })
+    }
+    download(file, path => {
+      if (file.kind === 'image') printPage(file, path)
+      else openDocument(path, extOf(file.name))
+    })
   },
   openHomeworkFile(file, list) {
     if (file.kind === 'audio') {
