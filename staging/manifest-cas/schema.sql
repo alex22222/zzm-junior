@@ -72,7 +72,8 @@ BEGIN
        OR jsonb_typeof(r->'url') <> 'string' THEN RETURN false; END IF;
     enc := homework_manifest.urlencode(n,true);
     IF u <> 'https://alex22222.github.io/zzm-junior/homework/files/' || homework_manifest.urlencode(s,false) || '/' || homework_manifest.urlencode(n,false)
-       AND (u <> 'https://homework-probe.spaceflag.site/api/homework/objects?sha256=' || h || '&name=' || enc
+       AND ((u <> 'https://homework-probe.spaceflag.site/api/homework/objects?sha256=' || h || '&name=' || enc
+            AND u <> 'https://learn.spaceflag.site/api/homework/objects?sha256=' || h || '&name=' || enc)
             OR n IS NOT NFC NORMALIZED
             OR length(n) + (SELECT count(*) FROM generate_series(1,length(n)) i WHERE ascii(substr(n,i,1)) > 65535) > 180
             OR translate(n,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz') !~ '\.(pdf|docx|txt)$'
