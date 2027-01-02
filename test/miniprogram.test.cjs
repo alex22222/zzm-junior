@@ -13,7 +13,7 @@ test('小程序绑定已注册的 A 空间打卡 AppID，作业走备案域名',
   const app = fs.readFileSync(path.join(root, 'miniprogram', 'app.js'), 'utf8')
   const appJson = JSON.parse(fs.readFileSync(path.join(root, 'miniprogram', 'app.json'), 'utf8'))
   assert.equal(config.appid, 'wxa3591edcdc8d4551')
-  assert.match(app, /homeworkBase: 'https:\/\/learn\.spaceflag\.site'/)
+  assert.match(app, /https:\/\/learn\.spaceflag\.site\/homework/)
   assert.match(app, /onPageNotFound/)
   assert.equal(appJson.window.navigationBarTitleText, '我的DTC')
   assert.equal(appJson.pages[0], 'pages/homework/homework')

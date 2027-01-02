@@ -54,7 +54,6 @@ function copyPublicUrl(url) {
 }
 
 function fileUrl(base, file) {
-  if (!base.endsWith('/homework')) return file.url
   return base + '/files/' + encodeURIComponent(file.subject) + '/' + encodeURIComponent(file.name)
 }
 
