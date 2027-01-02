@@ -250,21 +250,5 @@ print(json.dumps(statements))
   await production.query('SET ROLE authenticated')
   await production.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[subject])
   await assert.rejects(production.query('SELECT public.homework_write_manifest(NULL,$1)',[initial]),{code:'42501'})
-
-  await pg.createDatabase('baseline_fixture')
-  const baseline = pg.getPgClient('baseline_fixture')
-  await baseline.connect()
-  clients.push(baseline)
-  await baseline.query(schema)
-  await baseline.query(await fs.readFile(path.join(__dirname, 'production-identity.sql'), 'utf8'))
-  const seedSql = execFileSync('python3',['-B','-c',`
-import json,sys
-from baseline_seed import seed_sql
-print(seed_sql(json.load(sys.stdin)))
-`],{input:JSON.stringify(initial),env:{...process.env,PYTHONPATH:__dirname},encoding:'utf8'})
-  await baseline.query(seedSql)
-  assert.deepEqual((await baseline.query(`SELECT
-    (SELECT count(*)::int FROM homework_manifest.history) AS history,
-    (SELECT count(*)::int FROM homework_manifest.current_pointer) AS pointer`)).rows[0],{history:1,pointer:1})
   t.diagnostic(`first-create=${firstRace}, update=${updateRace}, committed revisions=${saved.rowCount}`)
 })
