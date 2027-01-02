@@ -1,13 +1,15 @@
 """Operator-only manual homework intake with an optional verified publisher."""
 import argparse
 import json
+import os
 from pathlib import Path
+import sys
 
 if __package__:
-    from .homework_publish import PRIVATE_CONFIG, PRIVATE_MARKERS, classify_public_file
+    from .homework_publish import PRIVATE_CONFIG, classify_public_file
     from .homework_state import ContentRegistry, StateStore, SyncLock, SyncRoot
 else:
-    from homework_publish import PRIVATE_CONFIG, PRIVATE_MARKERS, classify_public_file
+    from homework_publish import PRIVATE_CONFIG, classify_public_file
     from homework_state import ContentRegistry, StateStore, SyncLock, SyncRoot
 
 
@@ -58,6 +60,32 @@ def submit(path: Path, name: str, subject: str, root: SyncRoot, private_markers:
         lock.release()
 
 
+def _configured_publisher(state, lock, private_markers, operator_token):
+    if __package__:
+        from .blob_publisher import BlobPublisher
+    else:
+        from blob_publisher import BlobPublisher
+    signed_origins = json.loads(os.environ.get('MANUAL_UPLOAD_SIGNED_ORIGINS', '[]'))
+    if not isinstance(signed_origins, list) or not all(isinstance(item, str) for item in signed_origins):
+        raise ValueError('invalid signed origins')
+    return BlobPublisher.for_edgeone(
+        state,
+        baseline_manifest=Path(os.environ.get('MANUAL_UPLOAD_BASELINE',
+            Path(__file__).resolve().parents[1] / 'docs' / 'homework' / 'files.json')),
+        base_url=os.environ.get('MANUAL_UPLOAD_BASE_URL', ''),
+        deployment_id=os.environ.get('MANUAL_UPLOAD_DEPLOYMENT_ID', ''),
+        project_id=os.environ.get('MANUAL_UPLOAD_PROJECT_ID', ''),
+        acceptance_path=Path(os.environ.get('MANUAL_UPLOAD_ACCEPTANCE', '')),
+        rollout_path=Path(os.environ.get('MANUAL_UPLOAD_ROLLOUT', '')),
+        cas_acceptance_path=Path(os.environ.get('MANUAL_UPLOAD_CAS_ACCEPTANCE', '')),
+        sync_key=operator_token,
+        signed_origins=set(signed_origins),
+        private_markers=private_markers,
+        scan_complete=True,
+        lock=lock,
+    )
+
+
 def _markers(path: Path) -> set[str]:
     try:
         value = json.loads(path.read_text(encoding='utf-8'))
@@ -65,7 +93,7 @@ def _markers(path: Path) -> set[str]:
             return {item.strip() for item in value}
     except (OSError, ValueError):
         pass
-    return set(PRIVATE_MARKERS)
+    return set()
 
 
 def main() -> int:
@@ -75,9 +103,18 @@ def main() -> int:
     parser.add_argument('--name', required=True)
     parser.add_argument('--subject', required=True)
     parser.add_argument('--markers', type=Path, default=PRIVATE_CONFIG)
+    parser.add_argument('--publish', action='store_true')
     args = parser.parse_args()
     try:
-        result = submit(args.path, args.name, args.subject, SyncRoot(args.root), _markers(args.markers))
+        markers = _markers(args.markers)
+        publisher_factory = None
+        if args.publish:
+            operator_token = sys.stdin.readline(16384).rstrip('\r\n')
+            if not operator_token or any(c.isspace() for c in operator_token):
+                raise ValueError('operator token unavailable')
+            publisher_factory = lambda state, lock: _configured_publisher(
+                state, lock, markers, operator_token)
+        result = submit(args.path, args.name, args.subject, SyncRoot(args.root), markers, publisher_factory)
     except Exception:
         result = _result('rejected', None, reason='submit_failed')
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))

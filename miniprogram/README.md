@@ -6,4 +6,4 @@
 
 题目数据来自仓库 `shared/`。改内容后在仓库根目录运行 `node tools/sync.cjs`，再回到开发者工具编译。
 
-作业读取公开清单 `https://learn.spaceflag.site/homework/files.json`。PDF、Word、PPT 可转发微信和打印，英语听力可播放。作业页底部有“人工补传”入口，只说明电脑端补传步骤，不在小程序里选择文件。播放前请打开手机侧面的静音键，作业页和播放条都会提示这一点。旧版「A空间打卡」页面路径会回到作业页。个人主体小程序不能使用 web-view，HTML 作业页和电脑版网站改为复制公开链接，再到浏览器打开。正式发布前，要在微信公众平台把 `learn.spaceflag.site` 配到 request 和 downloadFile 合法域名。作业原件不打进小程序包。
+作业与 PC 共同读取 CloudBase 清单的 EdgeOne 公开入口 `https://learn.spaceflag.site/api/homework/manifest`，对象仍由同一 EdgeOne 源下载。PDF、Word、PPT 可转发微信和打印，英语听力可播放。作业页底部有“人工补传”入口，只说明电脑端补传步骤，不在小程序里选择文件。播放前请打开手机侧面的静音键，作业页和播放条都会提示这一点。旧版「A空间打卡」页面路径会回到作业页。个人主体小程序不能使用 web-view，HTML 作业页和电脑版网站改为复制公开链接，再到浏览器打开。正式发布前，要在微信公众平台把 `learn.spaceflag.site` 配到 request 和 downloadFile 合法域名。作业原件不打进小程序包。

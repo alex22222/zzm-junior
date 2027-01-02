@@ -4,52 +4,25 @@ const fs = require('node:fs/promises')
 const path = require('node:path')
 const os = require('node:os')
 const childProcess = require('node:child_process')
-const {randomUUID, randomBytes, timingSafeEqual} = require('node:crypto')
+const {randomUUID} = require('node:crypto')
 const {pipeline} = require('node:stream/promises')
 
 const prefix = '/zzm-junior/'
 let uploadBusy = false
-const operatorSession = {generated:null, printed:false}
-const sessions = new Map()
-function sessionConfigKey() {
-  return [
-    process.env.MANUAL_UPLOAD_ENABLE || '',
-    process.env.MANUAL_UPLOAD_OPERATOR_TOKEN || '',
-    process.env.MANUAL_UPLOAD_SESSION_SECONDS || '900'
-  ].join('|')
-}
-function resetManualUploadSession() {
-  sessions.clear()
-  operatorSession.generated = null
-  operatorSession.printed = false
-}
-function currentSession() {
-  if (process.env.MANUAL_UPLOAD_ENABLE !== '1') return null
-  let token = process.env.MANUAL_UPLOAD_OPERATOR_TOKEN
-  if (!token) {
-    if (!operatorSession.generated) operatorSession.generated = randomBytes(32).toString('hex')
-    token = operatorSession.generated
-    if (!operatorSession.printed) {
-      operatorSession.printed = true
-      console.log('Manual upload operator token: ' + token)
-    }
-  }
-  const key = sessionConfigKey()
-  if (!sessions.has(key)) {
-    sessions.set(key, {
-      token,
-      active: true,
-      expiresAt: Date.now() + Number(process.env.MANUAL_UPLOAD_SESSION_SECONDS || 900) * 1000
+async function operatorValid(token) {
+  if (process.env.MANUAL_UPLOAD_ENABLE !== '1' || typeof token !== 'string' || !token || /\s/.test(token)) return false
+  try {
+    const base = new URL(process.env.MANUAL_UPLOAD_BASE_URL || '')
+    if (base.protocol !== 'https:' || base.origin !== base.toString().replace(/\/$/, '')) return false
+    const response = await fetch(base.origin + '/api/homework/operator', {
+      method:'POST', redirect:'error', credentials:'omit', signal:AbortSignal.timeout(10000),
+      headers:{Authorization:'Bearer ' + token}
     })
+    const result = await response.json()
+    return response.status === 200 && result?.status === 'operator_verified'
+  } catch {
+    return false
   }
-  return sessions.get(key)
-}
-function sessionValid(value) {
-  const session = currentSession()
-  if (!session || !session.active || Date.now() >= session.expiresAt || typeof value !== 'string') return false
-  const expected = Buffer.from(session.token)
-  const supplied = Buffer.from(value)
-  return supplied.length === expected.length && timingSafeEqual(supplied, expected)
 }
 const archive = 'http://127.0.0.1:8765/'
 const types = {html:'text/html; charset=utf-8', css:'text/css', js:'text/javascript', svg:'image/svg+xml', webp:'image/webp', pdf:'application/pdf'}
@@ -75,8 +48,10 @@ async function listFiles() {
   return {files, syncing:current.syncing, last_sync:last && status(last)}
 }
 
-async function manualUpload(req, res, host, fail) {
-  if (!sessionValid(req.headers['x-homework-session']) || uploadBusy) return fail(uploadBusy ? 409 : 403)
+async function manualUpload(req, res, host, fail, verifyOperator) {
+  const operatorToken = req.headers['x-homework-session']
+  if (uploadBusy) return fail(409)
+  if (!await verifyOperator(operatorToken)) return fail(403)
   uploadBusy = true
   const size = Number(req.headers['content-length'])
   if (req.headers.origin !== 'http://' + host || req.headers['x-homework'] !== 'sync') {
@@ -102,9 +77,13 @@ async function manualUpload(req, res, host, fail) {
   const selected = path.join(incoming, 'upload-' + randomUUID())
   try {
     await pipeline(req, (await fs.open(selected, 'wx', 0o600)).createWriteStream())
-    const child = childProcess.spawn('python3', ['-B', path.join(__dirname, 'manual_upload.py'), selected,
-      '--root', root, '--name', name, '--subject', subject, '--markers', markers],
-      {stdio:['ignore', 'pipe', 'ignore'], timeout:45000})
+    const publish = process.env.MANUAL_UPLOAD_PUBLISH === '1'
+    const args = ['-B', path.join(__dirname, 'manual_upload.py'), selected,
+      '--root', root, '--name', name, '--subject', subject, '--markers', markers]
+    if (publish) args.push('--publish')
+    const child = childProcess.spawn('python3', args,
+      {stdio:[publish ? 'pipe' : 'ignore', 'pipe', 'ignore'], timeout:120000})
+    if (publish) child.stdin.end(operatorToken + '\n')
     let output = ''
     child.stdout.setEncoding('utf8')
     child.stdout.on('data', chunk => { output += chunk })
@@ -123,7 +102,7 @@ async function manualUpload(req, res, host, fail) {
   }
 }
 
-async function preview(req, res) {
+async function preview(req, res, verifyOperator = operatorValid) {
   const host = '127.0.0.1:' + req.socket.localPort
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -151,13 +130,7 @@ async function preview(req, res) {
       const {ok} = await (await upstream(file, method)).json()
       return json({ok})
     }
-    if (method === 'POST' && file === 'api/manual-upload') return manualUpload(req, res, host, fail)
-    if (method === 'POST' && file === 'api/manual-upload-logout') {
-      const session = currentSession()
-      if (!sessionValid(req.headers['x-homework-session']) || req.headers.origin !== 'http://' + host) return fail(403)
-      session.active = false
-      return json({status:'logged_out'})
-    }
+    if (method === 'POST' && file === 'api/manual-upload') return manualUpload(req, res, host, fail, verifyOperator)
     if (method !== 'GET') return fail(405)
     if (file === 'api/files') {
       listing ??= listFiles().finally(() => { listing = null })
@@ -179,8 +152,7 @@ async function preview(req, res) {
 }
 
 module.exports = preview
-module.exports.resetManualUploadSession = resetManualUploadSession
+module.exports.createServer = verifyOperator => (req, res) => preview(req, res, verifyOperator)
 if (require.main === module) {
-  currentSession()
   http.createServer(preview).listen(18762, '127.0.0.1', () => console.log('http://127.0.0.1:18762' + prefix))
 }
