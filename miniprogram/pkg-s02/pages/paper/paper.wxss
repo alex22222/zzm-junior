@@ -1,8 +1,8 @@
 .picker { background: #fff; border: 1rpx solid #d7e0e4; border-radius: 16rpx; padding: 18rpx 20rpx; margin-top: 16rpx; font-weight: 700; }
-.strong { font-weight: 800; color: #1a2833; }
+.strong { font-weight: 800; color: #243044; }
 .chips { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 16rpx; }
 .chip { background: #fff; border: 1rpx solid #d7e0e4; border-radius: 999rpx; padding: 8rpx 16rpx; }
-.chip.on { background: #e8f4ef; color: #0f6a5a; border-color: #cfe3da; font-weight: 700; }
+.chip.on { background: #e4ebff; color: #2f54d8; border-color: #c7d4ff; font-weight: 700; }
 .name { font-weight: 750; }
 .sheet { position: relative; margin-top: 16rpx; }
 .paper-image { width: 100%; display: block; background: #f7f7f7; }
@@ -14,5 +14,5 @@
 .block { margin-top: 28rpx; }
 .grow { flex: 1; }
 .directory { margin-top: 18rpx; }
-.dir-item { padding: 12rpx 0; color: #0f6a5a; font-weight: 700; border-bottom: 1rpx solid #eef2f0; }
+.dir-item { padding: 12rpx 0; color: #2f54d8; font-weight: 700; border-bottom: 1rpx solid #eef2f0; }
 .dir-item:last-child { border-bottom: 0; }

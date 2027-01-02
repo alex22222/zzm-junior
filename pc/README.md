@@ -2,9 +2,9 @@
 
 这是学习回看的电脑端。页面、样式和交互在本目录；题目、图片和 PDF 由 `shared/` 同步过来。
 
-在电脑上双击 `index.html`。旧的数学链接如 `#papers`、`#paper/s04/20`、`#workbook` 仍然可用。科目首页分别是 `#math`、`#physics`、`#chemistry`。每日作业入口是 `#homework`。
+在电脑上双击 `index.html`。打开后默认进入每日作业，头部显示当天最新上传或最近一次的作业。旧的数学链接如 `#papers`、`#paper/s04/20`、`#workbook` 仍然可用。科目首页分别是 `#math`、`#physics`、`#chemistry`。每日作业入口是 `#homework`。
 
-公开站点 https://learn.spaceflag.site/ 可以查看并下载已发布的每日作业。本机预览仍走作业站。要在本机查看最新作业，先确认作业站已在 `http://127.0.0.1:8765` 运行，再于仓库根目录执行：
+公开站点 https://learn.spaceflag.site/ 可以打印已发布的每日作业。本机预览仍走作业站。要在本机查看最新作业，先确认作业站已在 `http://127.0.0.1:8765` 运行，再于仓库根目录执行：
 
 ```sh
 node tools/preview.cjs

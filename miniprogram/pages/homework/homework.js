@@ -9,8 +9,21 @@ const {
   datesOf,
   publishedLabel,
   extOf,
-  copyPublicUrl
+  copyPublicUrl,
+  latestHomework
 } = require('../../utils/homework')
+
+function decorateFile(file, base) {
+  const kind = kindOf(file.name)
+  return {
+    ...file,
+    day: dayOf(file),
+    sizeLabel: sizeLabel(file.size),
+    kind,
+    action: actionLabel(kind),
+    url: fileUrl(base, file)
+  }
+}
 
 Page({
   data: {
@@ -24,7 +37,11 @@ Page({
     status: '正在读取作业…',
     failed: false,
     playing: '',
-    paused: false
+    paused: false,
+    latestTitle: '最新作业',
+    latestStatus: '正在读取作业…',
+    latestFiles: [],
+    latestPhotos: []
   },
   onShow() {
     this.enableSpeaker()
@@ -78,13 +95,19 @@ Page({
         const files = res.data.files
         const dates = ['全部日期'].concat(datesOf(files))
         const dateIndex = Math.min(this.data.dateIndex, dates.length - 1)
+        const latest = latestHomework(files)
+        const latestFiles = latest.files.map(file => decorateFile(file, base))
         this.setData({
           files,
           dates,
           dateIndex: dateIndex < 0 ? 0 : dateIndex,
           tabs: subjectTabs(files, this.data.subject),
           status: publishedLabel(res.data),
-          failed: false
+          failed: false,
+          latestTitle: latest.scope === 'today' ? '当天作业' : '最新作业',
+          latestStatus: latest.files.length ? latest.day + ' · ' + latest.files.length + ' 个' : '还没有可展示的作业文件或照片。',
+          latestFiles,
+          latestPhotos: latestFiles.filter(file => file.kind === 'image')
         })
         this.apply()
       },
@@ -97,7 +120,10 @@ Page({
       shown: [],
       tabs: subjectTabs([], this.data.subject),
       status: '暂时无法读取公开作业。请检查网络后重试。',
-      failed: true
+      failed: true,
+      latestStatus: '暂时无法读取公开作业。请检查网络后重试。',
+      latestFiles: [],
+      latestPhotos: []
     })
   },
   onKeyword(e) {
@@ -118,24 +144,30 @@ Page({
   },
   apply() {
     const date = this.data.dateIndex > 0 ? this.data.dates[this.data.dateIndex] : ''
-    const shown = filterFiles(this.data.files, this.data.subject, this.data.keyword, date).map(file => {
-      const kind = kindOf(file.name)
-      return {
-        ...file,
-        day: dayOf(file),
-        sizeLabel: sizeLabel(file.size),
-        kind,
-        action: actionLabel(kind)
-      }
-    })
+    const base = getApp().globalData.homeworkBase
+    const shown = filterFiles(this.data.files, this.data.subject, this.data.keyword, date).map(file => decorateFile(file, base))
     this.setData({
       shown,
       tabs: subjectTabs(this.data.files, this.data.subject)
     })
   },
+  previewLatest(e) {
+    const url = e.currentTarget.dataset.url
+    const urls = this.data.latestPhotos.map(file => file.url)
+    if (!url || !urls.length) return
+    wx.previewImage({ current: url, urls })
+  },
+  openLatest(e) {
+    const file = this.data.latestFiles[e.currentTarget.dataset.index]
+    if (!file) return
+    this.openHomeworkFile(file, this.data.latestFiles)
+  },
   openFile(e) {
     const file = this.data.shown[e.currentTarget.dataset.index]
     if (!file) return
+    this.openHomeworkFile(file, this.data.shown)
+  },
+  openHomeworkFile(file, list) {
     if (file.kind === 'audio') {
       wx.showToast({ title: '请打开手机静音键', icon: 'none' })
       this.playAudio(file)
@@ -146,7 +178,12 @@ Page({
       copyPublicUrl(url)
       return
     }
-    wx.showLoading({ title: '打开中' })
+    if (file.kind === 'image') {
+      const urls = (list || []).filter(item => item.kind === 'image').map(item => item.url || fileUrl(getApp().globalData.homeworkBase, item))
+      wx.previewImage({ current: url, urls: urls.length ? urls : [url] })
+      return
+    }
+    wx.showLoading({ title: '准备打印' })
     wx.downloadFile({
       url,
       success: res => {
@@ -158,12 +195,15 @@ Page({
           filePath: res.tempFilePath,
           fileType: extOf(file.name),
           showMenu: true,
-          fail: () => wx.showToast({ title: '这个文件暂时打不开', icon: 'none' })
+          fail: () => wx.showToast({ title: '这个文件暂时无法打印', icon: 'none' })
         })
       },
       fail: () => wx.showToast({ title: '下载失败', icon: 'none' }),
       complete: () => wx.hideLoading()
     })
+  },
+  openAbout() {
+    wx.navigateTo({ url: '/pages/about/about' })
   },
   toggleAudio() {
     if (!this.audio || !this.data.playing) return

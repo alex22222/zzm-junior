@@ -1,11 +1,11 @@
 page {
-  --ink: #1a2833;
-  --green: #0f6a5a;
-  --muted: #5b6b76;
-  --line: #d7e0e4;
-  --mint: #e8f4ef;
-  --gold: #ffd475;
-  --paper: #f3f6f4;
+  --ink: #243044;
+  --green: #c2410c;
+  --muted: #4a5b68;
+  --line: #f0dccb;
+  --mint: #ffe8dc;
+  --gold: #ffd15c;
+  --paper: #fff6ec;
   background: var(--paper);
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
@@ -42,10 +42,11 @@ page {
 
 .panel {
   background: #fff;
-  border: 1rpx solid var(--line);
-  border-radius: 24rpx;
+  border: 2rpx solid #ffe1cc;
+  border-radius: 28rpx;
   padding: 28rpx;
   margin-top: 20rpx;
+  box-shadow: 0 10rpx 0 #ffe7d4;
 }
 
 .row {

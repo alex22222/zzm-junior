@@ -4,7 +4,10 @@ Page({
   data: { subject: null },
   onLoad(query) {
     const subject = catalog[query.id]
-    if (!subject) return
+    if (!subject || !subject.ready) {
+      wx.switchTab({ url: '/pages/homework/homework' })
+      return
+    }
     this.setData({ subject })
     wx.setNavigationBarTitle({ title: subject.name + '回看' })
   },

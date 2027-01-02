@@ -1,8 +1,18 @@
-.search { background: #fff; border: 1rpx solid #d7e0e4; border-radius: 16rpx; padding: 18rpx 20rpx; margin-top: 20rpx; }
-.picker { background: #fff; border: 1rpx solid #d7e0e4; border-radius: 16rpx; padding: 18rpx 20rpx; margin-top: 16rpx; font-weight: 700; }
+.latest { margin-top: 24rpx; background: linear-gradient(135deg, #fff, #fff4e8); border-top: 8rpx solid #e85d3a; }
+.latest-head { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
+.photos { display: flex; flex-wrap: wrap; gap: 16rpx; margin-top: 20rpx; }
+.photo { width: calc(50% - 8rpx); }
+.photo image { width: 100%; height: 220rpx; border-radius: 16rpx; background: #eef1f3; }
+.photo-name { margin-top: 8rpx; font-size: 24rpx; color: #5b6b76; }
+.latest-files { margin-top: 8rpx; }
+.latest-files .file { display: flex; align-items: center; gap: 16rpx; padding: 20rpx 0; border-top: 1px solid #e8ede8; }
+.latest-files .grow { flex: 1; min-width: 0; }
+.latest-files .name { font-weight: 700; }
+.search { background: #fff; border: 2rpx solid #f0dccb; border-radius: 20rpx; padding: 18rpx 20rpx; margin-top: 20rpx; }
+.picker { background: #fff; border: 2rpx solid #f0dccb; border-radius: 20rpx; padding: 18rpx 20rpx; margin-top: 16rpx; font-weight: 700; }
 .chips { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 16rpx; }
-.chip { background: #fff; border: 1rpx solid #d7e0e4; border-radius: 999rpx; padding: 8rpx 18rpx; }
-.chip.on { background: #e8f4ef; color: #0f6a5a; border-color: #cfe3da; font-weight: 700; }
+.chip { background: #fff; border: 2rpx solid #f0dccb; border-radius: 999rpx; padding: 8rpx 18rpx; }
+.chip.on { background: #ffe1d6; color: #9a3412; border-color: #ffc7b3; font-weight: 700; }
 .file { display: flex; gap: 16rpx; padding: 20rpx 0; border-bottom: 1rpx solid #eef2f0; }
 .file:last-child { border-bottom: 0; }
 .grow { flex: 1; }
@@ -13,3 +23,4 @@
 .player .hint { margin-top: 12rpx; }
 .player-actions { margin-top: 12rpx; justify-content: flex-start; gap: 28rpx; }
 .empty { text-align: left; }
+.about { margin-top: 28rpx; color: #c2410c; font-weight: 700; }

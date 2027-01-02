@@ -17,14 +17,62 @@ for (const file of ['papers','practice','workbook','subjects','app']) {
 test('作业科目独立于测验，旧数学链接保持原义', () => {
   for (const [hash, section, subject] of [
     ['#homework/math', 'homework', undefined], ['#homework', 'homework', undefined],
+    ['#home', 'homework', undefined], ['', 'homework', undefined],
     ['#math', 'home', '数学'], ['#papers', 'papers', '数学'], ['#paper/s04/20', 'paper', '数学'],
-    ['#physics', 'home', '物理'], ['#chemistry', 'home', '化学']
+    ['#physics', 'homework', undefined], ['#chemistry', 'homework', undefined]
   ]) {
     context.location.hash = hash
     const route = vm.runInContext('parseRoute()', context)
     assert.equal(route.section, section)
     assert.equal(route.subject?.name, subject)
   }
+  context.location.hash = '#physics'
+  assert.equal(vm.runInContext('parseRoute().subject', context), undefined)
+  const page = vm.runInContext('homeworkView.toString()', context)
+  assert.match(page, /latest-homework/)
+  assert.doesNotMatch(page, /学习总览|物理|化学/)
+  assert.match(vm.runInContext('fileRow.toString()', context), /homeworkActions/)
+  assert.match(vm.runInContext('renderLatestHomework.toString()', context), /homeworkActions/)
+  assert.match(vm.runInContext('homeworkActions.toString()', context), /打印/)
+  assert.doesNotMatch(vm.runInContext('homeworkActions.toString()', context), /下载|查看|打开/)
+})
+
+test('作业页优先当天作业，没有当天文件时改用最近一天', () => {
+  context.files = [
+    {name: 'today.pdf', subject: '语文', updated_at: '2027-01-01T09:00:00+08:00'},
+    {name: 'photo.jpg', subject: '数学', updated_at: '2027-01-01T10:00:00+08:00'},
+    {name: 'older.pdf', subject: '英语', updated_at: '2026-12-31T10:47:00+08:00'}
+  ]
+  const today = vm.runInContext("latestHomework(files, '2027-01-01')", context)
+  assert.equal(today.scope, 'today')
+  assert.deepEqual(Array.from(today.files, file => file.name), ['today.pdf', 'photo.jpg'])
+  const latest = vm.runInContext("latestHomework(files, '2027-01-02')", context)
+  assert.equal(latest.scope, 'latest')
+  assert.equal(latest.day, '2027-01-01')
+  assert.equal(vm.runInContext("isHomeworkImage(files[1])", context), true)
+  assert.equal(vm.runInContext("isHomeworkImage(files[0])", context), false)
+})
+
+test('打印听力仅包含这一条的名称、科目和日期，结束后恢复页面', async () => {
+  const body = context.document.body
+  const classes = new Set()
+  body.classList = {add: key => classes.add(key), remove: key => classes.delete(key)}
+  body.append = el => { body.sheet = el }
+  context.document.createElement = () => ({
+    children: [],
+    append(node) { this.children.push(node.textContent) },
+    remove() { delete body.sheet }
+  })
+  context.file = {name: '<听力>.MP3', subject: '英语', updated_at: '2026-12-31T11:22:33', size: 2345}
+  let printed
+  context.window.print = () => {
+    assert.ok(classes.has('printing-homework'))
+    printed = body.sheet.children
+  }
+  await vm.runInContext('printHomework(file)', context)
+  assert.deepEqual(printed, ['<听力>.MP3', '英语', '2026-12-31'])
+  assert.equal(classes.size, 0)
+  assert.equal(body.sheet, undefined)
 })
 
 test('列表和打包同时按科目与文件名筛选，保留特殊字符', () => {

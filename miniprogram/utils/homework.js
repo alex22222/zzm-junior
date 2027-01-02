@@ -16,6 +16,7 @@ function kindOf(name) {
   const ext = extOf(name)
   if (['mp3', 'wav', 'm4a', 'aac'].includes(ext)) return 'audio'
   if (ext === 'html' || ext === 'htm') return 'html'
+  if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(ext)) return 'image'
   if (['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext)) return 'document'
   return 'other'
 }
@@ -23,7 +24,26 @@ function kindOf(name) {
 function actionLabel(kind) {
   if (kind === 'audio') return '播放'
   if (kind === 'html') return '复制链接'
-  return '打开'
+  if (kind === 'image') return '查看'
+  return '打印'
+}
+
+function shanghaiToday(now) {
+  const date = now instanceof Date ? now : new Date()
+  const utc = date.getTime() + date.getTimezoneOffset() * 60000
+  const shanghai = new Date(utc + 8 * 3600000)
+  const pad = n => String(n).padStart(2, '0')
+  return shanghai.getFullYear() + '-' + pad(shanghai.getMonth() + 1) + '-' + pad(shanghai.getDate())
+}
+
+function latestHomework(files, today) {
+  const list = Array.isArray(files) ? files : []
+  const day = today || shanghaiToday()
+  const todays = list.filter(file => dayOf(file) === day)
+  if (todays.length) return { scope: 'today', day, files: todays }
+  const days = datesOf(list)
+  const latest = days[0] || ''
+  return { scope: 'latest', day: latest, files: latest ? list.filter(file => dayOf(file) === latest) : [] }
 }
 
 function copyPublicUrl(url) {
@@ -89,6 +109,8 @@ module.exports = {
   extOf,
   kindOf,
   actionLabel,
+  shanghaiToday,
+  latestHomework,
   copyPublicUrl,
   fileUrl,
   dayOf,

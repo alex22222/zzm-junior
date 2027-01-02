@@ -16,6 +16,10 @@ test('小程序绑定已注册的 A 空间打卡 AppID，作业走备案域名',
   assert.match(app, /https:\/\/learn\.spaceflag\.site\/homework/)
   assert.match(app, /onPageNotFound/)
   assert.equal(appJson.window.navigationBarTitleText, '我的DTC')
+  assert.equal(appJson.pages[0], 'pages/homework/homework')
+  assert.equal(appJson.tabBar.list[0].pagePath, 'pages/homework/homework')
+  assert.equal(appJson.tabBar.list.some(item => item.text === '总览'), false)
+  assert.match(app, /pages\/homework\/homework/)
   assert.ok(appJson.pages.includes('pages/about/about'))
   assert.equal(appJson.pages.includes('pages/web/web'), false)
   const about = fs.readFileSync(path.join(root, 'miniprogram', 'pages', 'about', 'about.js'), 'utf8')
@@ -51,8 +55,30 @@ test('小程序作业筛选、日期和文件类型与公开清单一致', () =>
   assert.equal(homework.kindOf('综合练习5听力.MP3'), 'audio')
   assert.equal(homework.kindOf('童年人物关系图谱(1).html'), 'html')
   assert.equal(homework.kindOf('六上数学期末计算通关卷.pdf'), 'document')
+  assert.equal(homework.kindOf('作业照片.JPG'), 'image')
   assert.equal(homework.actionLabel('audio'), '播放')
   assert.equal(homework.actionLabel('html'), '复制链接')
+  assert.equal(homework.actionLabel('image'), '查看')
+  assert.equal(homework.actionLabel('document'), '打印')
+  const latestToday = homework.latestHomework([
+    {name: 'today.pdf', updated_at: '2027-01-01T09:00:00+08:00'},
+    {name: 'older.pdf', updated_at: '2026-12-31T10:47:00+08:00'}
+  ], '2027-01-01')
+  assert.equal(latestToday.scope, 'today')
+  assert.equal(latestToday.files.length, 1)
+  const latestFallback = homework.latestHomework([
+    {name: 'today.pdf', updated_at: '2027-01-01T09:00:00+08:00'},
+    {name: 'older.pdf', updated_at: '2026-12-31T10:47:00+08:00'}
+  ], '2027-01-02')
+  assert.equal(latestFallback.scope, 'latest')
+  assert.equal(latestFallback.day, '2027-01-01')
+  const homeworkWxml = fs.readFileSync(path.join(root, 'miniprogram', 'pages', 'homework', 'homework.wxml'), 'utf8')
+  const homeworkPageJs = fs.readFileSync(path.join(root, 'miniprogram', 'pages', 'homework', 'homework.js'), 'utf8')
+  const homeJs = fs.readFileSync(path.join(root, 'miniprogram', 'pages', 'home', 'home.js'), 'utf8')
+  assert.match(homeworkWxml, /latestTitle/)
+  assert.match(homeworkPageJs, /latestHomework/)
+  assert.match(homeJs, /pages\/homework\/homework/)
+  assert.equal(homeworkPageJs.includes('尚未收录测验'), false)
   const tabs = homework.subjectTabs(files, '全部')
   assert.equal(tabs.some(tab => tab.name === '未分类'), catalog.counts['未分类'] > 0)
   assert.match(homework.fileUrl('https://learn.spaceflag.site/homework', files[0]), /^https:\/\/learn\.spaceflag\.site\/homework\/files\//)

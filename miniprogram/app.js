@@ -14,7 +14,7 @@ App({
     enablePlayback()
   },
   onPageNotFound() {
-    wx.switchTab({ url: '/pages/home/home' })
+    wx.switchTab({ url: '/pages/homework/homework' })
   },
   globalData: {
     homeworkBase: 'https://learn.spaceflag.site/homework',

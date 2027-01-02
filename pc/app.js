@@ -34,7 +34,7 @@ function topic(id) {
   return topicOf(math, id)
 }
 function href(subject, ...bits) {
-  if (!subject || subject.id === 'hub') return '#home'
+  if (!subject || subject.id === 'hub') return '#homework'
   if (subject.id === 'math') {
     if (!bits.length || bits[0] === 'home') return '#math'
     return '#' + bits.map(encodeURIComponent).join('/')
@@ -58,10 +58,12 @@ function badge(n) {
 
 function parseRoute() {
   const parts = location.hash.slice(1).split('/').filter(Boolean).map(decodeURIComponent)
-  if (!parts.length || parts[0] === 'home') return { hub: true, section: 'home' }
-  if (parts[0] === 'homework') return { section: 'homework', id: parts[1] }
+  if (!parts.length || parts[0] === 'home' || parts[0] === 'homework') {
+    return { section: 'homework', id: parts[0] === 'homework' ? parts[1] : undefined }
+  }
   const named = catalog[parts[0]]
   if (named) {
+    if (!named.ready) return { section: 'homework' }
     const rest = parts.slice(1)
     if (!rest.length || rest[0] === 'home') return { subject: named, section: 'home' }
     return { subject: named, section: rest[0], id: rest[1], key: rest[2] }
@@ -86,6 +88,7 @@ function item(subject, t, i, practice = false) {
 
 const localPreview = location.origin === 'http://127.0.0.1:18762'
 const homeworkSubjects = [['chinese','语文'], ['math','数学'], ['english','英语'], ['other','未分类']]
+const visibleSubjects = subjects.filter(subject => subject.ready)
 
 function icon(name) {
   const paths = {
@@ -102,69 +105,6 @@ function icon(name) {
     sync: 'M21 10a9 9 0 0 0-16-4L3 9m0-6v6h6m-6 5a9 9 0 0 0 16 4l2-3m0 6v-6h-6'
   }
   return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`
-}
-
-function hub() {
-  return `
-    <div class="intro"><h1>学习总览</h1><p class="last-sync" aria-live="polite"></p></div>
-    <section class="hero archive-hero">
-      <div class="pitch">
-        <div class="eyebrow">${icon('clock')} ${localPreview ? '本机档案' : '公开作业'}　·　每天 21:00 同步</div>
-        <h2>每日作业 <small id="file-count"></small></h2>
-        <div class="subject-files">${homeworkSubjects.slice(0,3).map(([id,name]) =>
-          `<a href="#homework/${id}">${name} <b data-total="${id}"></b></a>`).join('')}</div>
-        <a class="button gold" href="#homework">查看全部作业 ${arrow}</a>
-      </div>
-      <svg class="folder" viewBox="0 0 430 262" aria-hidden="true">
-        <defs>
-          <linearGradient id="cover" x2="0.3" y2="1"><stop stop-color="#ffe497"/><stop offset="1" stop-color="#f4b950"/></linearGradient>
-        </defs>
-        <g fill="none" stroke="#aae1c9" stroke-width="2" stroke-linecap="round">
-          <path d="M90 164C-24 218 9 104 221 72S493 112 344 174" stroke-dasharray="5 8" opacity=".65"/>
-          <path d="M55 61v20M45 71h20M367 182v17m-9-8h18M97 28v10m-5-5h10"/>
-          <circle cx="388" cy="95" r="5"/><circle cx="54" cy="198" r="4"/>
-        </g>
-        <ellipse cx="222" cy="228" rx="137" ry="12" fill="#082c28" opacity=".35"/>
-        <g transform="rotate(-6 212 141)">
-          <path d="M87 206V72q0-12 13-12h63l20 19h127q13 0 13 13v115q0 13-13 13H100q-13 0-13-14" fill="#da903b"/>
-          <g transform="rotate(-9 204 120)">
-            <rect x="128" y="41" width="140" height="138" rx="8" fill="#addcd2"/>
-            <path d="M145 57h82m-82 13h64" stroke="#62ab9f" stroke-width="5" stroke-linecap="round"/>
-          </g>
-          <g transform="rotate(13 232 105)">
-            <rect x="168" y="27" width="124" height="149" rx="8" fill="#fffdf4"/>
-            <path d="M185 48h51" stroke="#204e49" stroke-width="7" stroke-linecap="round"/>
-            <path d="M205 69h68m-68 18h51m-51 18h64" stroke="#b4ceca" stroke-width="5" stroke-linecap="round"/>
-            <path d="m183 67 5 5 9-10m-14 23 5 5 9-10" fill="none" stroke="#27a37b" stroke-width="4" stroke-linecap="round"/>
-          </g>
-          <path d="M87 208l23-88q2-10 15-10h215q14 0 10 15l-23 84q-3 12-17 12H100q-15 0-13-13" fill="url(#cover)"/>
-          <path d="M113 116q3-5 12-5h215" stroke="#fff3c4" stroke-width="3" fill="none"/>
-          <g transform="translate(133 137) skewX(-14)">
-            <rect width="79" height="46" rx="6" fill="#fffae8"/>
-            <path d="M14 15h50M14 28h32" stroke="#c78d41" stroke-width="5" stroke-linecap="round"/>
-          </g>
-        </g>
-        <g transform="translate(342 22) rotate(32)">
-          <rect width="21" height="126" y="7" rx="5" fill="#244e52" opacity=".2"/>
-          <rect width="20" height="120" rx="5" fill="#ed9276"/>
-          <path d="M0 20h20v100H0" fill="#92d7bf"/><path d="M12 20h8v100h-8" fill="#5eb69d"/>
-          <path d="M0 120h20l-10 25Z" fill="#ffe5b9"/><path d="M6 135h8l-4 10Z" fill="#234648"/>
-          <path d="M0 16h20" stroke="#f9f5e3" stroke-width="8"/>
-        </g>
-        <path d="M394 48q0 16 15 16-15 0-15 16 0-16-15-16 15 0 15-16" fill="#ffdc83"/>
-      </svg>
-    </section>
-    <div class="heading"><h2>测验回看</h2></div>
-    <section class="subject-grid">${subjects.map(s => {
-      const n = stats(s)
-      return `<a class="panel subject-card ${s.tone}" href="${href(s)}">
-        <span class="glyph">${icon(s.id)}</span>
-        <div><h3>${s.name}</h3><p>${s.ready ? n.papers + ' 份测验 · ' + n.notes + ' 条复盘' : '尚未收录测验'}</p></div>${arrow}
-      </a>`
-    }).join('')}</section>
-    <div class="heading"><h2>数学快捷入口</h2><a href="#math">数学总览 ${arrow}</a></div>
-    <div class="panel shortcuts">${sections.slice(1).map(([id,label]) =>
-      `<a href="${href(math, id)}">${icon(id)} ${label} ${arrow}</a>`).join('')}</div>`
 }
 
 async function archiveRequest(name, options) {
@@ -274,23 +214,174 @@ function syncLabel(last, syncing) {
   return label + ' ' + last.finished_at.slice(0,16).replace('T',' ')
 }
 
-async function loadSummary() {
-  const status = main.querySelector('.last-sync')
-  try {
-    const data = await archiveRequest('files')
-    if (!status.isConnected) return
-    status.textContent = localPreview ? syncLabel(data.last_sync, data.syncing) : (data.published_at ? '上次发布 ' + data.published_at.slice(0,16).replace('T',' ') : '公开作业可下载')
-    main.querySelector('#file-count').textContent = data.files.length + ' 个文件'
-    for (const [id,name] of homeworkSubjects.slice(0,3)) {
-      main.querySelector(`[data-total="${id}"]`).textContent = data.files.filter(f => f.subject === name).length
-    }
-  } catch {
-    status.textContent = localPreview ? '暂时无法读取本机作业' : '暂时无法读取公开作业'
-  }
-}
-
 function homeworkDay(file) {
   return (file.updated_at || '').slice(0, 10)
+}
+
+function shanghaiToday() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+}
+
+function isHomeworkImage(file) {
+  return /\.(jpe?g|png|gif|webp|bmp)$/i.test(file?.name || '')
+}
+
+async function printHomework(file) {
+  const url = homeworkHref(file)
+  const image = isHomeworkImage(file)
+  if (image || /\.(mp3|wav|m4a|aac)$/i.test(file.name)) {
+    const sheet = document.createElement('section')
+    sheet.className = 'homework-print'
+    if (image) {
+      const img = document.createElement('img')
+      img.src = url
+      try {
+        await img.decode()
+      } catch {
+        window.alert('图片加载失败，请重试。')
+        return
+      }
+      sheet.append(img)
+    } else {
+      for (const value of [file.name, file.subject, homeworkDay(file)]) {
+        const line = document.createElement('p')
+        line.textContent = value
+        sheet.append(line)
+      }
+    }
+    document.body.append(sheet)
+    document.body.classList.add('printing-homework')
+    try {
+      window.print()
+    } finally {
+      document.body.classList.remove('printing-homework')
+      sheet.remove()
+    }
+    return
+  }
+  const pdf = /\.pdf$/i.test(file.name)
+  const html = /\.html?$/i.test(file.name) && !localPreview
+  if (!html && (!pdf || navigator.pdfViewerEnabled === false)) {
+    const link = document.createElement('a')
+    link.href = url
+    link.download = file.name
+    link.click()
+    window.alert('请用对应应用打开下载的「' + file.name + '」并打印。')
+    return
+  }
+  const viewer = window.open('', '_blank')
+  if (!viewer) {
+    window.alert('请允许打开新窗口，或下载此文件后打印。')
+    return
+  }
+  viewer.opener = null
+  let target = new URL(url, location.href).href
+  if (localPreview) {
+    try {
+      const res = await fetch(url)
+      if (!res.ok) throw new Error('下载失败')
+      const blob = await res.blob()
+      if (viewer.closed) return
+      target = URL.createObjectURL(blob.slice(0, blob.size, 'application/pdf'))
+    } catch {
+      viewer.close()
+      window.alert('无法下载这份 PDF，请重试。')
+      return
+    }
+  }
+  viewer.location.replace(target)
+  const deadline = Date.now() + 15000
+  function stopWaiting() {
+    clearInterval(timer)
+    if (localPreview) URL.revokeObjectURL(target)
+  }
+  const timer = setInterval(() => {
+    if (viewer.closed) return stopWaiting()
+    if (Date.now() > deadline) {
+      stopWaiting()
+      window.alert('请从文件预览窗口的菜单打印，或下载该文件后打印。')
+      return
+    }
+    try {
+      if (viewer.location.href !== target || viewer.document.readyState !== 'complete') return
+      stopWaiting()
+      if (pdf && viewer.document.contentType !== 'application/pdf') {
+        window.alert('未能读取 PDF，请检查该文件。')
+        return
+      }
+      viewer.print()
+    } catch {
+      stopWaiting()
+      window.alert('请从文件预览窗口的菜单打印。')
+    }
+  }, 150)
+}
+
+function homeworkActions(file) {
+  const actions = document.createElement('div')
+  actions.className = 'homework-actions'
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.textContent = '打印'
+  button.setAttribute('aria-label', '打印 ' + file.name)
+  button.onclick = () => printHomework(file)
+  actions.append(button)
+  return actions
+}
+
+function latestHomework(files, today = shanghaiToday()) {
+  const list = Array.isArray(files) ? files : []
+  const todays = list.filter(file => homeworkDay(file) === today)
+  if (todays.length) return { scope: 'today', day: today, files: todays }
+  const days = [...new Set(list.map(homeworkDay).filter(Boolean))].sort().reverse()
+  const day = days[0] || ''
+  return { scope: 'latest', day, files: day ? list.filter(file => homeworkDay(file) === day) : [] }
+}
+
+function renderLatestHomework(files) {
+  const title = main.querySelector('#latest-title')
+  const status = main.querySelector('#latest-status')
+  const photos = main.querySelector('#latest-photos')
+  const list = main.querySelector('#latest-files')
+  if (!title || !status || !photos || !list) return
+  const latest = latestHomework(files)
+  title.textContent = latest.scope === 'today' ? '当天作业' : '最新作业'
+  if (!latest.files.length) {
+    status.textContent = '还没有可展示的作业文件或照片。'
+    photos.hidden = true
+    photos.replaceChildren()
+    list.replaceChildren()
+    return
+  }
+  status.textContent = (latest.day || '') + ' · ' + latest.files.length + ' 个'
+  const images = latest.files.filter(isHomeworkImage)
+  photos.hidden = !images.length
+  photos.replaceChildren(...images.map(file => {
+    const link = document.createElement('a')
+    link.href = homeworkHref(file)
+    link.target = '_blank'
+    link.rel = 'noopener'
+    const img = document.createElement('img')
+    img.src = homeworkHref(file)
+    img.alt = file.name
+    link.append(img)
+    const caption = document.createElement('span')
+    caption.textContent = file.name
+    link.append(caption)
+    const photo = document.createElement('div')
+    photo.append(link, homeworkActions(file))
+    return photo
+  }))
+  list.replaceChildren(...latest.files.map(file => {
+    const row = document.createElement('li')
+    const name = document.createElement('b')
+    name.textContent = file.name
+    const meta = document.createElement('span')
+    meta.textContent = file.subject + (isHomeworkImage(file) ? ' · 照片' : '')
+    meta.dataset.subject = file.subject
+    row.append(name, meta, homeworkActions(file))
+    return row
+  }))
 }
 
 function homeworkList(files, subject, query, date = '') {
@@ -304,13 +395,14 @@ function homeworkList(files, subject, query, date = '') {
 function fileRow(file) {
   const row = document.createElement('li')
   row.innerHTML = `<span class="file-type"></span><b></b><span class="badge"></span><time></time>
-    <small></small><a download>${icon('download')}下载</a>`
-  const [type,name,subject,time,size,link] = row.children
+    <small></small>`
+  const [type,name,subject,time,size] = row.children
   const ext = file.name.split('.').at(-1).toUpperCase()
   type.textContent = ext.slice(0,4)
   type.dataset.ext = ext
   name.textContent = file.name
   subject.textContent = file.subject
+  subject.dataset.subject = file.subject
   if (file.updated_at) {
     time.dateTime = file.updated_at
     time.textContent = file.updated_at.slice(0,16).replace('T',' ')
@@ -320,14 +412,19 @@ function fileRow(file) {
   }
   size.textContent = file.size < 1024 ? file.size + ' B' : file.size < 1048576 ?
     (file.size / 1024).toFixed(1) + ' KB' : (file.size / 1048576).toFixed(1) + ' MB'
-  link.href = homeworkHref(file)
-  link.setAttribute('aria-label', '下载 ' + file.name)
+  row.append(homeworkActions(file))
   return row
 }
 
 function homeworkView(id) {
   main.innerHTML = `<div class="heading title archive-title"><h1>每日作业</h1>
       <button class="sync" ${localPreview ? 'disabled' : 'hidden'}>${icon('sync')}立即同步</button></div>
+    <section class="panel latest-homework" aria-live="polite">
+      <div class="heading"><h2 id="latest-title">最新作业</h2></div>
+      <p class="caption" id="latest-status">正在读取作业…</p>
+      <div class="latest-photos" id="latest-photos" hidden></div>
+      <ul class="latest-files" id="latest-files"></ul>
+    </section>
     <p class="caption">${localPreview ? '每天 21:00 自动同步' : '公开下载，每天同步后更新'}　<span role="status">${localPreview ? '正在读取本机作业…' : '正在读取作业…'}</span></p>
     <button class="retry" hidden>重新读取</button>
     <section class="archive" hidden>
@@ -377,7 +474,7 @@ function homeworkView(id) {
     const {matches, zip:href} = homeworkList(files, selected, search.value, date.value)
     for (const button of tabs.children) button.setAttribute('aria-pressed', button.dataset.name === selected)
     el('.results span').textContent = selected + ' · ' + matches.length + ' 个文件'
-    el('ul').replaceChildren(...matches.map(fileRow))
+    el('.file-panel ul').replaceChildren(...matches.map(fileRow))
     el('.no-files').hidden = matches.length > 0
     zip.hidden = !matches.length
     zip.href = localPreview ? href : '#'
@@ -408,6 +505,8 @@ function homeworkView(id) {
   }
   function failed() {
     status.textContent = localPreview ? '无法连接本机作业站，请检查 8765 服务。' : '无法读取公开作业清单。'
+    const latestStatus = el('#latest-status')
+    if (latestStatus) latestStatus.textContent = localPreview ? '暂时无法读取本机作业' : '暂时无法读取公开作业'
     retry.hidden = false
     archive.hidden = true
     sync.disabled = true
@@ -419,6 +518,7 @@ function homeworkView(id) {
       const data = await archiveRequest('files')
       if (!archive.isConnected) return
       files = data.files
+      renderLatestHomework(files)
       fillDates()
       tabs.replaceChildren()
       for (const [key,name] of [['','全部'], ...homeworkSubjects]) {
@@ -477,7 +577,7 @@ function emptyBlock(subject, title, text) {
     <div class="kicker">${subject.name}　/　${subject.term}</div>
     <h1>${title}</h1>
     <p>${text}</p>
-    <div class="actions"><a class="button" href="#home">回到总览 ${arrow}</a>
+    <div class="actions"><a class="button" href="#homework">回到作业 ${arrow}</a>
     <a href="${href(math, 'home')}">先看数学 ${arrow}</a></div>
   </section>`
 }
@@ -809,10 +909,10 @@ if (dialog) {
 }
 
 function paintChrome(route) {
-  const active = route.hub ? 'home' : route.subject?.id || 'homework'
-  if (document.body) document.body.dataset.subject = route.hub ? 'hub' : active
+  const active = route.subject?.id || 'homework'
+  if (document.body) document.body.dataset.subject = active
   if (subjectNav) {
-    const links = [{id:'home', name:'首页'}, {id:'homework', name:'每日作业'}, ...subjects]
+    const links = [{id:'homework', name:'每日作业'}, ...visibleSubjects]
     subjectNav.innerHTML = links.map(s => `<a href="#${s.id}"${active === s.id ? ' aria-current="page"' : ''}>${s.name}</a>`).join('')
   }
   if (sectionNav) {
@@ -840,10 +940,7 @@ function render() {
   const p = subject?.papers.find(o => o.id === route.id)
   const t = subject && topicOf(subject, route.id)
   paintChrome(route)
-  if (route.hub) {
-    main.innerHTML = hub()
-    loadSummary()
-  } else if (!subject && route.section === 'homework') {
+  if (!subject && route.section === 'homework') {
     dispose = homeworkView(route.id)
   } else if (route.section === 'paper' && p) {
     main.innerHTML = paperView(subject, p, q)
@@ -874,10 +971,10 @@ function render() {
   } else if (subject) {
     main.innerHTML = subjectHome(subject)
   } else {
-    main.innerHTML = hub()
+    dispose = homeworkView()
   }
   const heading = main.querySelector('h1')
-  document.title = (heading?.textContent || '学习回看') + ' · 学习回看'
+  document.title = (heading?.textContent || '每日作业') + ' · 学习回看'
   main.focus?.({ preventScroll:true })
   window.scrollTo(0,0)
 }

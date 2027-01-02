@@ -1,8 +1,8 @@
 {
   "pages": [
-    "pages/home/home",
-    "pages/math/math",
     "pages/homework/homework",
+    "pages/math/math",
+    "pages/home/home",
     "pages/workbook/workbook",
     "pages/papers/papers",
     "pages/topics/topics",
@@ -33,18 +33,17 @@
   "window": {
     "navigationBarTextStyle": "white",
     "navigationBarTitleText": "我的DTC",
-    "navigationBarBackgroundColor": "#0f6a5a",
-    "backgroundColor": "#f3f6f4"
+    "navigationBarBackgroundColor": "#c2410c",
+    "backgroundColor": "#fff6ec"
   },
   "tabBar": {
     "color": "#6b7c85",
-    "selectedColor": "#0f6a5a",
+    "selectedColor": "#c2410c",
     "backgroundColor": "#ffffff",
     "borderStyle": "white",
     "list": [
-      { "pagePath": "pages/home/home", "text": "总览", "iconPath": "images/home.png", "selectedIconPath": "images/home-on.png" },
-      { "pagePath": "pages/math/math", "text": "数学", "iconPath": "images/math.png", "selectedIconPath": "images/math-on.png" },
       { "pagePath": "pages/homework/homework", "text": "作业", "iconPath": "images/homework.png", "selectedIconPath": "images/homework-on.png" },
+      { "pagePath": "pages/math/math", "text": "数学", "iconPath": "images/math.png", "selectedIconPath": "images/math-on.png" },
       { "pagePath": "pages/workbook/workbook", "text": "错题", "iconPath": "images/book.png", "selectedIconPath": "images/book-on.png" }
     ]
   },

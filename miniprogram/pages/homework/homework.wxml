@@ -1,6 +1,35 @@
 <view class="page">
   <view class="h1">每日作业</view>
   <view class="lead">{{status}}</view>
+
+  <view class="panel latest">
+    <view class="latest-head">
+      <view class="h2">{{latestTitle}}</view>
+    </view>
+    <view class="caption">{{latestStatus}}</view>
+    <view class="photos" wx:if="{{latestPhotos.length}}">
+      <view
+        class="photo"
+        wx:for="{{latestPhotos}}"
+        wx:key="name"
+        data-url="{{item.url}}"
+        bindtap="previewLatest"
+      >
+        <image src="{{item.url}}" mode="aspectFill" />
+        <view class="photo-name">{{item.name}}</view>
+      </view>
+    </view>
+    <view class="latest-files" wx:if="{{latestFiles.length}}">
+      <view class="file" wx:for="{{latestFiles}}" wx:key="name" data-index="{{index}}" bindtap="openLatest">
+        <view class="grow">
+          <view class="name">{{item.name}}</view>
+          <view class="caption">{{item.subject}} · {{item.day}} · {{item.sizeLabel}}</view>
+        </view>
+        <view class="link">{{item.action}}</view>
+      </view>
+    </view>
+  </view>
+
   <view class="hint">播放英语听力前，请打开手机侧面的静音键。打开后才会出声。</view>
   <view class="btn ghost retry" wx:if="{{failed}}" bindtap="load">重新读取</view>
 
@@ -41,4 +70,6 @@
     <view class="lead">没有符合条件的文件。</view>
     <view class="link" bindtap="clearFilters">清除筛选</view>
   </view>
+
+  <view class="about" bindtap="openAbout">分析依据、隐私与备案 →</view>
 </view>
