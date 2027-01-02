@@ -35,6 +35,12 @@ class ObjectMetadata:
 
 
 @dataclass(frozen=True)
+class ManifestVersion:
+    revision: str | None
+    payload: dict | None
+
+
+@dataclass(frozen=True)
 class DeployReceipt:
     fingerprint: str
     metadata_bytes: int

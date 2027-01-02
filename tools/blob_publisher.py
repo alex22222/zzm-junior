@@ -15,13 +15,15 @@ from typing import Protocol
 from urllib.parse import parse_qs, urlsplit
 
 if __package__:
-    from .edgeone_blob_client import BlobObjectStore, EdgeOneBlobClient, UploadGrant, _urllib_transport
+    from .edgeone_blob_client import BlobObjectStore, EdgeOneBlobClient, ManifestVersion, UploadGrant, _urllib_transport
     from .homework_publish import Catalog, _timestamp, build_catalog, check_candidate
     from .homework_state import ContentRecord, FileEntry, StateStore, SyncLock, semantic_fingerprint
+    from .http_manifest_cas import HttpManifestCAS
 else:
-    from edgeone_blob_client import BlobObjectStore, EdgeOneBlobClient, UploadGrant, _urllib_transport
+    from edgeone_blob_client import BlobObjectStore, EdgeOneBlobClient, ManifestVersion, UploadGrant, _urllib_transport
     from homework_publish import Catalog, _timestamp, build_catalog, check_candidate
     from homework_state import ContentRecord, FileEntry, StateStore, SyncLock, semantic_fingerprint
+    from http_manifest_cas import HttpManifestCAS
 
 
 MIME_TYPES = {
@@ -55,12 +57,6 @@ class _Stop(RuntimeError):
 
 class _UploadStore(BlobObjectStore, Protocol):
     def put_signed(self, grant: UploadGrant, content: bytes, content_type: str) -> None: ...
-
-
-@dataclass(frozen=True)
-class ManifestVersion:
-    revision: str | None
-    payload: dict | None
 
 
 class ManifestCAS(Protocol):
@@ -162,6 +158,20 @@ def _verify_task1_evidence(acceptance: dict, rollout: dict, origin: str,
         raise _Stop('task1_evidence_mismatch')
 
 
+def _verify_cas_acceptance(acceptance: dict) -> None:
+    valid = (
+        acceptance.get('accepted') is True and acceptance.get('stage') == 'complete'
+        and acceptance.get('identity_verified') is True
+        and acceptance.get('first_race') == '200/409' and acceptance.get('update_race') == '200/409'
+        and acceptance.get('history_rows') == 4 and acceptance.get('expiry_denied') is True
+        and acceptance.get('unauthenticated_denied') is True and acceptance.get('revoke_verified') is True
+        and acceptance.get('signout_confirmed') is True and acceptance.get('cleanup_state') == 'cleaned'
+        and acceptance.get('objects_cleaned') is True and acceptance.get('object_uploads') == 0
+    )
+    if not valid:
+        raise _Stop('cas_acceptance_mismatch')
+
+
 class BlobPublisher:
     """Use `for_edgeone` with local acceptance evidence for real HTTP.
 
@@ -178,12 +188,11 @@ class BlobPublisher:
         self.state = state
         self.baseline_manifest = baseline_manifest
         self.base_url = _origin(base_url)
+        hostname = urlsplit(self.base_url).hostname
         if (base_url.rstrip('/') != self.base_url or not deployment_id
-                or not urlsplit(self.base_url).hostname.endswith('.test')):
+                or not (hostname.endswith('.test') or hostname == 'learn.spaceflag.site')):
             raise _Stop('invalid_publisher_target')
-        if isinstance(store, EdgeOneBlobClient) and (
-                store.base_url != self.base_url or store.transport is _urllib_transport
-        ):
+        if isinstance(store, EdgeOneBlobClient) and store.base_url != self.base_url:
             raise _Stop('edgeone_target_or_transport_not_approved')
         self.deployment_id = deployment_id
         self.lock = lock
@@ -191,8 +200,7 @@ class BlobPublisher:
         self.private_markers = set(private_markers)
         self.scan_complete = scan_complete
         self.signed_origins = {_origin(url) for url in signed_origins}
-        if not self.signed_origins or any(url.rstrip('/') not in self.signed_origins or
-                                         not urlsplit(url).hostname.endswith('.test') for url in signed_origins):
+        if not self.signed_origins or any(url.rstrip('/') not in self.signed_origins for url in signed_origins):
             raise _Stop('invalid_signed_upload_origin')
         self.history = state.root.state / 'published-manifests'
         self.history_snapshot = self.history / 'approved-baseline.json'
@@ -201,8 +209,8 @@ class BlobPublisher:
     @classmethod
     def for_edgeone(cls, state: StateStore, *, baseline_manifest: Path, base_url: str,
                     deployment_id: str, project_id: str, acceptance_path: Path, rollout_path: Path,
-                    sync_key: str, signed_origins: set[str], private_markers: set[str],
-                    scan_complete: bool, lock: SyncLock):
+                    cas_acceptance_path: Path, sync_key: str, signed_origins: set[str],
+                    private_markers: set[str], scan_complete: bool, lock: SyncLock):
         _held_lock(state, lock)
         if (not sync_key or not signed_origins or not project_id or not deployment_id
                 or not private_markers or scan_complete is not True
@@ -212,14 +220,18 @@ class BlobPublisher:
         try:
             _verify_task1_evidence(_load(acceptance_path), _load(rollout_path), _origin(base_url),
                                    project_id, deployment_id)
+            _verify_cas_acceptance(_load(cas_acceptance_path))
         except _Stop:
             raise
         except Exception:
-            raise _Stop('task1_evidence_unreadable') from None
+            raise _Stop('publisher_evidence_unreadable') from None
 
-        # The deployed manifest handler uses ordinary Blob setJSON. Strong reads
-        # do not provide atomic create/update. Do not instantiate a live client.
-        raise _Stop('atomic_manifest_write_not_available')
+        store = EdgeOneBlobClient(base_url, sync_key=sync_key)
+        manifest_store = HttpManifestCAS.for_operator(sync_key, base_url)
+        return cls(store, state, baseline_manifest=baseline_manifest, base_url=base_url,
+                   deployment_id=deployment_id, private_markers=private_markers, lock=lock,
+                   manifest_store=manifest_store, signed_origins=signed_origins,
+                   scan_complete=scan_complete)
 
     def _require_scan(self):
         if self.scan_complete is not True or not self.private_markers or any(

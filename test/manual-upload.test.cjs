@@ -12,14 +12,13 @@ test('本机人工补传只允许管理来源并实际收件到私有目录', as
   const markers = path.join(root, 'markers.json')
   fs.writeFileSync(markers, JSON.stringify(['虚构人甲']))
   const old = {root:process.env.MANUAL_UPLOAD_ROOT, markers:process.env.MANUAL_UPLOAD_MARKERS,
-    enable:process.env.MANUAL_UPLOAD_ENABLE, token:process.env.MANUAL_UPLOAD_OPERATOR_TOKEN}
+    enable:process.env.MANUAL_UPLOAD_ENABLE}
   process.env.MANUAL_UPLOAD_ROOT = root
   process.env.MANUAL_UPLOAD_MARKERS = markers
   process.env.MANUAL_UPLOAD_ENABLE = '1'
-  process.env.MANUAL_UPLOAD_OPERATOR_TOKEN = 'synthetic-session'
   const preview = require('../tools/preview.cjs')
-  preview.resetManualUploadSession()
-  const server = http.createServer(preview)
+  const verify = async token => token === 'synthetic-session'
+  const server = http.createServer(preview.createServer(verify))
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   t.after(() => {
     server.close()
@@ -77,6 +76,11 @@ test('PC 提供原生文件提交，小程序只说明受支持的电脑传递�
   assert.match(pc, /manual-upload-form/)
   assert.match(pc, /type="file"/)
   assert.match(pc, /api\/manual-upload/)
+  assert.match(pc, /autocomplete="username"/)
+  assert.match(pc, /autocomplete="current-password"/)
+  assert.match(pc, /auth\/v1\/signin/)
+  assert.match(pc, /auth\/v1\/user\/signout/)
+  assert.doesNotMatch(pc, /localStorage|本机短期会话/)
   assert.match(mini, /人工补传/)
   assert.match(mini, /2026级2班/)
   assert.match(mini, /电脑/)

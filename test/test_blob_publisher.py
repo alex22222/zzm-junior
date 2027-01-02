@@ -214,7 +214,7 @@ class BlobPublisherTest(unittest.TestCase):
         self.assertEqual(len(self.transport.manifest['files']), 78)
         self.assertEqual(self.count('PUT', '/api/homework/manifest'), 1)
 
-    def test_live_factory_requires_positive_evidence_and_refuses_missing_cas(self):
+    def test_live_factory_requires_blob_and_cas_evidence(self):
         evidence = self.path / 'acceptance.json'
         rollout = self.path / 'rollout.json'
         object_report = {'bytes': 88, 'sha256': 'a' * 64}
@@ -231,10 +231,11 @@ class BlobPublisherTest(unittest.TestCase):
             deployment_ids_after=[DEPLOYMENT, 'prior-deployment'], deployment_calls=1,
         )
         rollout.write_text(json.dumps(rollout_record))
+        cas = self.path / 'cas-acceptance.json'
         args = dict(baseline_manifest=self.baseline, base_url=ORIGIN, deployment_id=DEPLOYMENT,
-                    acceptance_path=evidence, rollout_path=rollout, sync_key='synthetic-key',
-                    signed_origins={'https://storage.example.test'}, private_markers=self.markers, scan_complete=True,
-                    lock=self.lock)
+                    acceptance_path=evidence, rollout_path=rollout, cas_acceptance_path=cas,
+                    sync_key='synthetic-key', signed_origins={'https://storage.example.test'},
+                    private_markers=self.markers, scan_complete=True, lock=self.lock)
         self.stage()
 
         with patch('tools.blob_publisher.EdgeOneBlobClient') as client:
@@ -243,9 +244,27 @@ class BlobPublisherTest(unittest.TestCase):
             rollout.write_text(json.dumps(dict(rollout_record, passed=True)))
             with self.assertRaisesRegex(RuntimeError, 'task1_evidence_mismatch'):
                 BlobPublisher.for_edgeone(self.state, project_id='other-project', **args)
-            with self.assertRaisesRegex(RuntimeError, 'atomic_manifest_write_not_available'):
+            with self.assertRaisesRegex(RuntimeError, 'publisher_evidence_unreadable'):
                 BlobPublisher.for_edgeone(self.state, project_id='fixture-project', **args)
             client.assert_not_called()
+
+        cas.write_text(json.dumps(dict(accepted=True, stage='complete', identity_verified=True,
+            first_race='200/409', update_race='200/409', history_rows=4, expiry_denied=True,
+            unauthenticated_denied=True, revoke_verified=True, signout_confirmed=True,
+            cleanup_state='cleaned', objects_cleaned=True, object_uploads=0)))
+        class FakeClient:
+            instances = []
+            def __init__(self, base_url, *, sync_key):
+                self.base_url = base_url
+                self.sync_key = sync_key
+                self.instances.append(self)
+        with patch('tools.blob_publisher.EdgeOneBlobClient', FakeClient), patch('tools.blob_publisher.HttpManifestCAS') as manifest:
+            publisher = BlobPublisher.for_edgeone(self.state, project_id='fixture-project', **args)
+            self.assertIs(publisher.store, FakeClient.instances[0])
+            self.assertIs(publisher.manifest_store, manifest.for_operator.return_value)
+            self.assertEqual((FakeClient.instances[0].base_url, FakeClient.instances[0].sync_key),
+                             (ORIGIN, 'synthetic-key'))
+            manifest.for_operator.assert_called_once_with('synthetic-key', ORIGIN)
 
     def test_fingerprint_ignores_published_at_and_last_sync(self):
         self.stage()
