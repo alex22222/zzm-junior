@@ -63,6 +63,9 @@ print(json.dumps(dict(files=files, counts=counts, fingerprint=semantic_fingerpri
   const check = await owner.query(`SELECT homework_manifest.urlencode($1,false) AS url, current_setting('server_encoding') AS encoding`, [history[0].name])
   assert.equal(check.rows[0].url, encodeURIComponent(history[0].name), check.rows[0].encoding)
   assert.equal((await owner.query('SELECT homework_manifest.valid_manifest($1) AS valid',[initial])).rows[0].valid,true)
+  const productionFile = {...history[0], name:'production.txt', url:'https://learn.spaceflag.site/api/homework/objects?sha256='+history[0].sha256+'&name=production.txt'}
+  assert.equal((await owner.query('SELECT homework_manifest.valid_manifest($1) AS valid',
+    [payload([productionFile,...history.slice(1)])])).rows[0].valid,true)
   for (const role of ['anon', 'authenticated']) {
     await a.query(`SET ROLE ${role}`)
     await assert.rejects(a.query('SELECT public.homework_write_manifest(NULL, $1)', [initial]), {code:'42501'})
