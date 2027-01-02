@@ -1,5 +1,5 @@
 <view class="page">
-  <view class="h1">数学总览</view>
+  <view class="h1">数学回看</view>
   <view class="lead">{{stats.papers}} 份测验 / {{stats.notes}} 条复盘 / {{stats.drills}} 道变式</view>
   <view class="link homework-link" bindtap="openHomework">数学作业 →</view>
 

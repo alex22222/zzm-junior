@@ -8,7 +8,7 @@ const arrow = '<span aria-hidden="true">→</span>'
 const number = n => String(n).padStart(2, '0')
 const question = q => q === '附' ? '附加题' : '第 ' + q + ' 题'
 const sections = [
-  ['home', '总览'],
+  ['home', '回看'],
   ['papers', '测验档案'],
   ['topics', '薄弱点'],
   ['practice', '变式练习'],
@@ -589,7 +589,7 @@ function subjectHome(subject) {
   const n = stats(subject)
   const top = subject.topics[0]
   return `
-    <div class="intro"><h1>${subject.name}总览</h1><p>${n.papers} 份测验　/　${n.notes} 条复盘　/　${n.drills} 道变式</p>
+    <div class="intro"><h1>${subject.name}回看</h1><p>${n.papers} 份测验　/　${n.notes} 条复盘　/　${n.drills} 道变式</p>
       <a href="#homework/math">数学作业 ${arrow}</a></div>
     <section class="hero">
       <div class="pitch">

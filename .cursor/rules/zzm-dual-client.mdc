@@ -1,0 +1,10 @@
+---
+description: Always change both the PC site and the WeChat mini-program together
+alwaysApply: true
+---
+
+# PC 和小程序一起改
+
+以后我说的两个都要改（PC， 小程序），不要漏。不要我每次都提醒。
+
+改学习回看 / 我的DTC 时，同时改 `/Users/henry/projects/zzm-junior/pc`、`docs` 和 `miniprogram`。用户说的「总揽」就是「总览」，界面上不要再出现这个词。改完后两边都要核对。
