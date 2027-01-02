@@ -42,6 +42,8 @@ test('作业科目独立于测验，旧数学链接保持原义', () => {
   assert.match(vm.runInContext('homeworkActions.toString()', context), /转发微信/)
   assert.match(vm.runInContext('homeworkActions.toString()', context), /打印/)
   assert.doesNotMatch(vm.runInContext('homeworkActions.toString()', context), /下载|查看|打开/)
+  assert.match(vm.runInContext('manualUploadPanel.toString()', context), /人工补传/)
+  assert.match(vm.runInContext('manualUploadPanel.toString()', context), /manual-upload-form/)
 })
 
 test('作业页优先当天作业，没有当天文件时改用最近一天', () => {

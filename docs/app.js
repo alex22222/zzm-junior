@@ -451,6 +451,88 @@ function fileRow(file) {
   return row
 }
 
+function manualUploadPanel() {
+  if (!localPreview) {
+    return `<section class="manual-upload panel" aria-labelledby="manual-upload-title">
+    <h2 id="manual-upload-title">人工补传</h2>
+    <p>钉钉群文件没有自动同步下来时，先在电脑钉钉「2026级2班」手动下载，再在本机作业页提交。公开页不接收上传。</p>
+    <p class="caption">请在运行本机作业预览的电脑浏览器打开每日作业，滚动到“人工补传”。小程序只说明步骤，不在手机里选择文件。</p>
+  </section>`
+  }
+  return `<section class="manual-upload panel" aria-labelledby="manual-upload-title">
+    <h2 id="manual-upload-title">人工补传</h2>
+    <p>先在钉钉「2026级2班」手动下载到这台电脑，再选择文件。本机管理入口会先做隐私和完整性检查，图片、视频及无法校验的文件只留在本机隔离区。</p>
+    <form id="manual-upload-form" action="/zzm-junior/api/manual-upload" method="post">
+      <div class="upload-field"><label for="manual-file">选择已下载文件</label>
+        <input id="manual-file" name="file" type="file" required></div>
+      <div class="upload-field"><label for="manual-subject">科目</label>
+        <select id="manual-subject" name="subject">
+          <option value="语文">语文</option><option value="数学" selected>数学</option>
+          <option value="英语">英语</option><option value="未分类">未分类</option>
+        </select></div>
+      <div class="upload-field"><label for="operator-session">本机短期会话</label>
+        <input id="operator-session" name="session" type="password" autocomplete="current-password" required></div>
+      <button class="button" type="submit">提交补传</button>
+      <button class="manual-logout" type="button">退出补传会话</button>
+    </form>
+    <p class="caption" role="status" aria-live="polite"></p>
+    <small>当前正式发布保护尚未接通；显示“待发布”不代表已经公开。</small>
+  </section>`
+}
+
+function bindManualUpload() {
+  const form = main.querySelector('#manual-upload-form')
+  if (!form) return
+  const status = main.querySelector('.manual-upload [role=status]')
+  form.addEventListener('submit', async event => {
+    event.preventDefault()
+    const input = form.elements.file
+    if (!input.files.length) return
+    const button = form.querySelector('button[type=submit]')
+    button.disabled = true
+    status.textContent = '正在本机收件并检查…'
+    try {
+      const file = input.files[0]
+      const response = await fetch(form.action, {method:'POST', body:file, redirect:'error', credentials:'omit', headers:{
+        'Content-Type':'application/octet-stream', 'X-Homework':'sync', 'X-Homework-Session':form.elements.session.value,
+        'X-File-Name':encodeURIComponent(file.name), 'X-File-Subject':encodeURIComponent(form.elements.subject.value)
+      }})
+      if (response.status === 403) {
+        status.textContent = '本机会话无效或已过期，请向本机管理员获取新会话。'
+        return
+      }
+      const result = await response.json()
+      const messages = {
+        received_pending_publish:'已收件到本机私有待发布区，尚未上传或公开。',
+        published:'上传并核验通过，清单发布通过。',
+        already_published:'内容已存在，清单已发布，未重复上传。',
+        duplicate:'内容已存在，未重复上传。',
+        rejected:'隐私或完整性检查未通过，仅保留在本机隔离区。'
+      }
+      if (result.status === 'publish_failed') {
+        status.textContent = result.upload_verified ? '上传已核验，但清单发布未确认成功。' : '上传或清单发布未确认成功。'
+      } else {
+        status.textContent = messages[result.status] || '提交结果未确认，未公开。'
+      }
+    } catch {
+      status.textContent = '提交未完成，未公开。请检查本机作业预览服务。'
+    } finally {
+      button.disabled = false
+    }
+  })
+  main.querySelector('.manual-logout').onclick = async () => {
+    try {
+      const response = await fetch('/zzm-junior/api/manual-upload-logout', {method:'POST', redirect:'error', credentials:'omit',
+        headers:{'X-Homework-Session':form.elements.session.value}})
+      if (response.status !== 200) throw new Error('logout failed')
+      form.elements.session.value = ''
+      status.textContent = '已退出本机补传会话。'
+    } catch {
+      status.textContent = '退出结果未确认，请关闭本机预览服务以结束会话。'
+    }
+  }
+}
+
 function homeworkView(id) {
   main.innerHTML = `<div class="heading title archive-title"><h1>每日作业</h1>
       <button class="sync" ${localPreview ? 'disabled' : 'hidden'}>${icon('sync')}立即同步</button></div>
@@ -477,7 +559,7 @@ function homeworkView(id) {
         <ul aria-label="作业文件"></ul>
         <p class="no-files" hidden>没有符合条件的文件。<button>清除筛选</button></p>
       </div>
-    </section>`
+    </section>${manualUploadPanel()}`
   const el = selector => main.querySelector(selector)
   const archive = el('.archive')
   const status = el('[role="status"]')
@@ -603,6 +685,7 @@ function homeworkView(id) {
     }
   }
   retry.onclick = load
+  bindManualUpload()
   load()
   return () => clearTimeout(timer)
 }

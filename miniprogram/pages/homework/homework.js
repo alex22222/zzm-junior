@@ -455,6 +455,9 @@ Page({
       })
     })
   },
+  goManualUpload() {
+    wx.navigateTo({url: '/pages/manual-upload/manual-upload'})
+  },
   stopAudio() {
     this.audioRequestId = (this.audioRequestId || 0) + 1
     this.audioFallback = null

@@ -1,0 +1,6 @@
+.steps,.notice { padding: 24rpx; margin-top: 20rpx; }
+.name { font-weight: 700; margin-bottom: 14rpx; }
+.step { margin-top: 14rpx; line-height: 1.65; }
+.notice { color: #5b6b76; }
+.caption + .caption { margin-top: 12rpx; }
+.back { margin-top: 28rpx; background: #c2410c; color: white; border-radius: 14rpx; padding: 16rpx; }

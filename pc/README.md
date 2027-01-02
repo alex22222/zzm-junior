@@ -12,4 +12,6 @@ node tools/preview.cjs
 
 浏览器打开 `http://127.0.0.1:18762/zzm-junior/`。用 Ctrl+C 停止。
 
+人工补传是本机备用通道。钉钉群文件没有自动同步下来时，先在电脑钉钉「2026级2班」手动下载，再用 `MANUAL_UPLOAD_ENABLE=1 node tools/preview.cjs` 启动预览，打开每日作业底部的“人工补传”。公开页只显示入口说明，不接收上传。
+
 `docs/` 是公开站点的发布副本，内容应与本目录的静态文件一致。改页面后如需发布到 https://learn.spaceflag.site/ ，先同步，再在主目录 `main` 上运行 `python3 tools/deploy_edgeone.py`。不要从隔离工作区部署。

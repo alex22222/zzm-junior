@@ -27,3 +27,7 @@
 .player-actions { margin-top: 12rpx; justify-content: flex-start; gap: 28rpx; }
 .empty { text-align: left; }
 .about { margin-top: 28rpx; color: #c2410c; font-weight: 700; }
+.manual-upload { margin-top: 28rpx; padding: 24rpx; }
+.manual-upload .name { margin-bottom: 12rpx; }
+.manual-upload .caption + .caption { margin-top: 10rpx; }
+.manual-upload .link { display: inline-block; margin-top: 16rpx; color: #c2410c; font-weight: 700; }

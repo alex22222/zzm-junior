@@ -87,6 +87,15 @@ main { padding:32px 0 52px; min-height:78vh }
 .homework-actions button { min-height:40px; padding:0 10px; border-radius:9px }
 .homework-actions button:hover { background:var(--mint) }
 .homework-print { display:none }
+.manual-upload { margin-top:24px; padding:24px }
+.manual-upload h2 { margin-bottom:8px }
+.manual-upload form { display:grid; grid-template-columns:minmax(0,1fr) 180px auto auto; gap:12px; align-items:end; margin-top:18px }
+.manual-upload .upload-field { display:grid; gap:5px; min-width:0 }
+.manual-upload label { color:var(--muted); font-size:.88rem }
+.manual-upload input,.manual-upload select { min-height:48px; width:100%; font:inherit }
+.manual-upload input { padding:10px; border:1px solid var(--line); border-radius:10px; background:white }
+.manual-upload .button,.manual-logout { min-height:48px; padding:10px 12px; border-radius:10px }
+.manual-logout:hover { background:var(--mint) }
 .latest-photos > div { display:flex; flex-direction:column; gap:6px }
 .subject-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px }
 .subject-card,.shortcuts a { display:flex; align-items:center; gap:15px; padding:24px; color:var(--ink) }
@@ -326,6 +335,7 @@ footer p { margin-top:12px }
   .board { padding:15px }
 }
 @media (max-width:760px) {
+  .manual-upload form { grid-template-columns:1fr }
   .latest-homework { padding:16px }
   .latest-files li { grid-template-columns:minmax(0,1fr) auto; gap:4px 12px }
   .latest-files span { grid-column:1; justify-self:start }

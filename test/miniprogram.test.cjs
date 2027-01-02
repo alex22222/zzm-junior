@@ -45,6 +45,9 @@ test('小程序绑定已注册的 A 空间打卡 AppID，作业走备案域名',
     assert.match(homeworkWxml, new RegExp('fileActions.*' + list))
   }
   assert.match(homeworkWxml, /转发微信/)
+  assert.match(homeworkWxml, /人工补传/)
+  assert.match(homeworkJs, /pages\/manual-upload\/manual-upload/)
+  assert.ok(appJson.pages.includes('pages/manual-upload/manual-upload'))
   assert.match(homeworkJs, /请打开手机静音键/)
   assert.match(app, /obeyMuteSwitch:\s*false/)
   assert.match(app, /speakerOn:\s*true/)

@@ -81,5 +81,13 @@
     <view class="link" bindtap="clearFilters">清除筛选</view>
   </view>
 
+  <view class="manual-upload panel" bindtap="goManualUpload">
+    <view class="name">人工补传</view>
+    <view class="caption">在电脑钉钉「2026级2班」手动下载文件后，用电脑浏览器打开本机作业页的“人工补传”。</view>
+    <view class="caption">小程序暂不能可靠地直接选择钉钉落盘文件，请使用电脑端同一隐私检查与去重流程。</view>
+    <view class="caption">待检、拒绝、已存在、上传核验和清单发布会分别显示；正式发布未接通时不会标为成功。</view>
+    <view class="link">打开补传步骤</view>
+  </view>
+
   <view class="about" bindtap="openAbout">分析依据、隐私与备案 →</view>
 </view>
